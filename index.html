@@ -51,81 +51,74 @@ button:disabled{opacity:.6}
 </div>
 </div>
 
+
 <script>
+const SUPABASE_URL = "https://lxmgjnwglpwlhywdiyzd.supabase.co";
+const SUPABASE_ANON_KEY = "ضع_هنا_مفتاح_Publishable_الحقيقي";
 
 const db = window.supabase.createClient(
-SUPABASE_URL,
-const SUPABASE_ANON_KEY = "الصق_مفتاح_Publishable_الحقيقي_هنا";
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
 
-async function login(){
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-const message=document.getElementById("message");
-const btn=document.getElementById("loginBtn");
+async function login() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
+  const btn = document.getElementById("loginBtn");
 
-if(!email||!password){
-message.textContent="اكتب البريد الإلكتروني وكلمة المرور.";
-return;
-}
-if(SUPABASE_ANON_KEY.includes("ضع_مفتاح")){
-message.textContent="لسه محتاجين نضيف مفتاح الاتصال بـ Supabase.";
-return;
-}
+  if (!email || !password) {
+    message.textContent = "اكتب الإيميل وكلمة المرور.";
+    return;
+  }
 
-btn.disabled=true;
-message.textContent="جاري تسجيل الدخول...";
+  if (SUPABASE_ANON_KEY.includes("ضع_هنا")) {
+    message.textContent = "مفتاح الاتصال غير مكتمل.";
+    return;
+  }
 
-const {data,error}=await db.auth.signInWithPassword({email,password});
-btn.disabled=false;
+  btn.disabled = true;
+  message.textContent = "جاري تسجيل الدخول...";
 
-if(error){
-message.textContent="تعذر تسجيل الدخول: "+error.message;
-return;
-}
-await showDashboard(data.user);
-}
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
-async function showDashboard(user){
-const {data:profile,error}=await db
-.from("profiles")
-.select("full_name, role, active")
-.eq("id",user.id)
-.single();
+    if (error) throw error;
 
-if(error||!profile){
-document.getElementById("message").textContent=
-"تم تسجيل الدخول، لكن تعذر تحميل بيانات الحساب.";
-return;
-}
+    const { data: profile, error: profileError } = await db
+      .from("profiles")
+      .select("full_name, role, active")
+      .eq("id", data.user.id)
+      .single();
 
-if(!profile.active){
-await db.auth.signOut();
-document.getElementById("message").textContent=
-"هذا الحساب غير مفعل. تواصل مع المدير.";
-return;
-}
+    if (profileError) throw profileError;
+    if (!profile || !profile.active) {
+      throw new Error("الحساب غير مفعل.");
+    }
 
-document.getElementById("login").classList.add("hidden");
-document.getElementById("dashboard").classList.remove("hidden");
-document.getElementById("userName").textContent=profile.full_name;
-document.getElementById("userRole").textContent=
-profile.role==="manager"?"مدير النظام":"مندوب مبيعات";
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+    document.getElementById("userName").textContent = profile.full_name;
+    document.getElementById("userRole").textContent =
+      profile.role === "manager" ? "مدير النظام" : "مندوب مبيعات";
+
+  } catch (error) {
+    message.textContent = "خطأ: " + error.message;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
-async function logout(){
-await db.auth.signOut();
-document.getElementById("dashboard").classList.add("hidden");
-document.getElementById("login").classList.remove("hidden");
-document.getElementById("message").textContent="";
-document.getElementById("password").value="";
+async function logout() {
+  await db.auth.signOut();
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+  document.getElementById("message").textContent = "";
+  document.getElementById("password").value = "";
 }
-
-async function checkSession(){
-if(SUPABASE_ANON_KEY.includes("ضع_مفتاح"))return;
-const {data}=await db.auth.getSession();
-if(data.session)await showDashboard(data.session.user);
-}
-checkSession();
 </script>
 </body>
 </html>
