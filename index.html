@@ -5,9 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pharmacy Sales Management</title>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <style>
     * { box-sizing: border-box; }
     body {
@@ -57,35 +55,25 @@
     }
   </style>
 </head>
-
 <body>
-
   <div class="container" id="login">
     <h1>Pharmacy Sales</h1>
     <p class="subtitle">Sales Management System</p>
-
     <label for="email">البريد الإلكتروني</label>
     <input id="email" type="email" placeholder="Enter your email">
-
     <label for="password">كلمة المرور</label>
     <input id="password" type="password" placeholder="Enter your password">
-
-    <button id="loginBtn" type="button" onclick="login()">
-      تسجيل الدخول
-    </button>
-
+    <button id="loginBtn" type="button" onclick="login()">تسجيل الدخول</button>
     <p id="message"></p>
   </div>
 
   <div class="container hidden" id="dashboard">
     <h1>لوحة التحكم</h1>
     <p class="subtitle">Pharmacy Sales Management</p>
-
     <div class="info">
       <p>الاسم: <strong id="userName"></strong></p>
       <p>الصلاحية: <strong id="userRole"></strong></p>
     </div>
-
     <button type="button" onclick="logout()">تسجيل الخروج</button>
   </div>
 
@@ -139,10 +127,8 @@
 
         document.getElementById("login").classList.add("hidden");
         document.getElementById("dashboard").classList.remove("hidden");
-
         document.getElementById("userName").textContent =
           profile.full_name || email;
-
         document.getElementById("userRole").textContent =
           profile.role === "manager" ? "مدير النظام" : "مندوب مبيعات";
 
@@ -161,6 +147,5 @@
       document.getElementById("password").value = "";
     }
   </script>
-
 </body>
 </html>
