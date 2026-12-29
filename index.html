@@ -2,123 +2,165 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pharmacy Sales Management</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f3f5f8;font-family:Arial,sans-serif;color:#202b3c}
-.container{max-width:430px;margin:65px auto;padding:20px}
-.card{background:white;padding:28px;border-radius:18px;box-shadow:0 5px 25px #0000000c}
-h1{text-align:center;font-size:25px;margin:5px 0}
-.sub{text-align:center;color:#788397;margin-bottom:28px}
-label{display:block;margin:16px 0 7px;font-weight:bold}
-input{width:100%;padding:14px;border:1px solid #dce1e8;border-radius:9px;font-size:16px}
-button{width:100%;padding:15px;background:#bd2635;color:white;border:0;border-radius:9px;font-size:16px;font-weight:bold;margin-top:22px}
-button:disabled{opacity:.6}
-#message{margin-top:16px;text-align:center;line-height:1.7}
-.hidden{display:none}
-.dashboard{text-align:center}
-.welcome{background:#f8e9eb;padding:20px;border-radius:12px;margin-top:20px}
-.logout{background:#344054}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pharmacy Sales Management</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f4f8;
+      color: #172033;
+    }
+    .container {
+      width: 92%;
+      max-width: 430px;
+      margin: 65px auto;
+      background: white;
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 5px 25px #00000012;
+    }
+    h1 { text-align: center; font-size: 24px; }
+    .subtitle { text-align: center; color: #718096; margin-bottom: 28px; }
+    label { display: block; margin: 16px 0 7px; }
+    input {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #d5dce5;
+      border-radius: 9px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 20px;
+      border: 0;
+      border-radius: 9px;
+      background: #172b4d;
+      color: white;
+      font-size: 17px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; }
+    #message { text-align: center; color: #c0392b; margin-top: 15px; }
+    .hidden { display: none !important; }
+    .info {
+      background: #f1f4f8;
+      padding: 15px;
+      border-radius: 9px;
+      margin-top: 15px;
+    }
+  </style>
 </head>
+
 <body>
-<div class="container">
-<div class="card">
-<h1>Pharmacy Sales</h1>
-<div class="sub">Sales Management System</div>
 
-<div id="login">
-<h3>تسجيل الدخول</h3>
-<label>البريد الإلكتروني</label>
-<input id="email" type="email" placeholder="Email">
-<label>كلمة المرور</label>
-<input id="password" type="password" placeholder="Password">
-<button id="loginBtn" onclick="login()">دخول</button>
-<div id="message"></div>
-</div>
+  <div class="container" id="login">
+    <h1>Pharmacy Sales</h1>
+    <p class="subtitle">Sales Management System</p>
 
-<div id="dashboard" class="dashboard hidden">
-<h2>أهلاً بك</h2>
-<div class="welcome">
-<h3 id="userName"></h3>
-<p id="userRole"></p>
-</div>
-<button class="logout" onclick="logout()">تسجيل الخروج</button>
-</div>
-</div>
-</div>
+    <label for="email">البريد الإلكتروني</label>
+    <input id="email" type="email" placeholder="Enter your email">
 
+    <label for="password">كلمة المرور</label>
+    <input id="password" type="password" placeholder="Enter your password">
 
-<script>
-const SUPABASE_URL = "https://lxmgjnwglpwlhywdiyzd.supabase.co";
-const SUPABASE_ANON_KEY = "ضع_هنا_مفتاح_Publishable_الحقيقي";
+    <button id="loginBtn" type="button" onclick="login()">
+      تسجيل الدخول
+    </button>
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
-);
+    <p id="message"></p>
+  </div>
 
-async function login() {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const message = document.getElementById("message");
-  const btn = document.getElementById("loginBtn");
+  <div class="container hidden" id="dashboard">
+    <h1>لوحة التحكم</h1>
+    <p class="subtitle">Pharmacy Sales Management</p>
 
-  if (!email || !password) {
-    message.textContent = "اكتب الإيميل وكلمة المرور.";
-    return;
-  }
+    <div class="info">
+      <p>الاسم: <strong id="userName"></strong></p>
+      <p>الصلاحية: <strong id="userRole"></strong></p>
+    </div>
 
-  if (SUPABASE_ANON_KEY.includes("ضع_هنا")) {
-    message.textContent = "مفتاح الاتصال غير مكتمل.";
-    return;
-  }
+    <button type="button" onclick="logout()">تسجيل الخروج</button>
+  </div>
 
-  btn.disabled = true;
-  message.textContent = "جاري تسجيل الدخول...";
+  <script>
+    const SUPABASE_URL = "https://lxmgjnwglpwlhywdiyzd.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_CoH3arbyR6zfMcWYY1bJGw_ZZtfjNPh";
 
-  try {
-    const { data, error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
 
-    if (error) throw error;
+    async function login() {
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const message = document.getElementById("message");
+      const btn = document.getElementById("loginBtn");
 
-    const { data: profile, error: profileError } = await db
-      .from("profiles")
-      .select("full_name, role, active")
-      .eq("id", data.user.id)
-      .single();
+      if (!email || !password) {
+        message.textContent = "اكتب البريد الإلكتروني وكلمة المرور";
+        return;
+      }
 
-    if (profileError) throw profileError;
-    if (!profile || !profile.active) {
-      throw new Error("الحساب غير مفعل.");
+      if (SUPABASE_ANON_KEY.includes("ضع_مفتاح")) {
+        message.textContent = "مفتاح الاتصال لم يتم وضعه بعد";
+        return;
+      }
+
+      btn.disabled = true;
+      message.textContent = "جاري تسجيل الدخول...";
+
+      try {
+        const { data, error } = await db.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
+
+        if (error) throw error;
+
+        const { data: profile, error: profileError } = await db
+          .from("profiles")
+          .select("full_name, role, active")
+          .eq("id", data.user.id)
+          .single();
+
+        if (profileError) throw profileError;
+
+        if (!profile || profile.active === false) {
+          throw new Error("الحساب غير مفعل");
+        }
+
+        document.getElementById("login").classList.add("hidden");
+        document.getElementById("dashboard").classList.remove("hidden");
+
+        document.getElementById("userName").textContent =
+          profile.full_name || email;
+
+        document.getElementById("userRole").textContent =
+          profile.role === "manager" ? "مدير النظام" : "مندوب مبيعات";
+
+      } catch (error) {
+        message.textContent = "خطأ: " + error.message;
+      } finally {
+        btn.disabled = false;
+      }
     }
 
-    document.getElementById("login").classList.add("hidden");
-    document.getElementById("dashboard").classList.remove("hidden");
-    document.getElementById("userName").textContent = profile.full_name;
-    document.getElementById("userRole").textContent =
-      profile.role === "manager" ? "مدير النظام" : "مندوب مبيعات";
+    async function logout() {
+      await db.auth.signOut();
+      document.getElementById("dashboard").classList.add("hidden");
+      document.getElementById("login").classList.remove("hidden");
+      document.getElementById("message").textContent = "";
+      document.getElementById("password").value = "";
+    }
+  </script>
 
-  } catch (error) {
-    message.textContent = "خطأ: " + error.message;
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-async function logout() {
-  await db.auth.signOut();
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("login").classList.remove("hidden");
-  document.getElementById("message").textContent = "";
-  document.getElementById("password").value = "";
-}
-</script>
 </body>
 </html>
