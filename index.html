@@ -2,150 +2,413 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pharmacy Sales Management</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f1f4f8;
-      color: #172033;
-    }
-    .container {
-      width: 92%;
-      max-width: 430px;
-      margin: 65px auto;
-      background: white;
-      padding: 28px;
-      border-radius: 16px;
-      box-shadow: 0 5px 25px #00000012;
-    }
-    h1 { text-align: center; font-size: 24px; }
-    .subtitle { text-align: center; color: #718096; margin-bottom: 28px; }
-    label { display: block; margin: 16px 0 7px; }
-    input {
-      width: 100%;
-      padding: 14px;
-      border: 1px solid #d5dce5;
-      border-radius: 9px;
-      font-size: 16px;
-    }
-    button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 20px;
-      border: 0;
-      border-radius: 9px;
-      background: #172b4d;
-      color: white;
-      font-size: 17px;
-      cursor: pointer;
-    }
-    button:disabled { opacity: .6; }
-    #message { text-align: center; color: #c0392b; margin-top: 15px; }
-    .hidden { display: none !important; }
-    .info {
-      background: #f1f4f8;
-      padding: 15px;
-      border-radius: 9px;
-      margin-top: 15px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pharmacy Sales Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:#202b3c;font-family:Arial,sans-serif}
+header{background:#172b4d;color:white;padding:20px}
+header h2{margin:0 0 8px}
+header small{color:#cbd5e1}
+.container{padding:15px;max-width:1100px;margin:auto}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+nav button{white-space:nowrap;border:0;background:white;padding:12px 16px;border-radius:9px;color:#26364d;font-weight:bold}
+nav button.active{background:#d92735;color:white}
+.card{background:white;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0000000b}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:white;padding:18px;border-radius:12px}
+.stat b{display:block;font-size:25px;margin-top:10px;color:#d92735}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #dce1e8;border-radius:8px;font-size:15px;background:white}
+label{font-size:13px;font-weight:bold}
+.action{border:0;padding:12px 18px;border-radius:8px;background:#d92735;color:white;font-weight:bold}
+.secondary{background:#64748b}
+.danger{background:#b42332}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{padding:11px;border-bottom:1px solid #eee;text-align:right;font-size:13px}
+th{background:#f7f8fa}
+.tablewrap{overflow-x:auto}
+.hidden{display:none!important}
+.muted{color:#718096;font-size:13px}
+#message{padding:10px;border-radius:8px;margin:10px 0;display:none}
+#error{background:#fee2e2;color:#991b1b}
+#success{background:#dcfce7;color:#166534}
+.login{max-width:420px;margin:50px auto}
+h3{margin-top:5px}
+</style>
 </head>
 <body>
-  <div class="container" id="login">
-    <h1>Pharmacy Sales</h1>
-    <p class="subtitle">Sales Management System</p>
-    <label for="email">البريد الإلكتروني</label>
-    <input id="email" type="email" placeholder="Enter your email">
-    <label for="password">كلمة المرور</label>
-    <input id="password" type="password" placeholder="Enter your password">
-    <button id="loginBtn" type="button" onclick="login()">تسجيل الدخول</button>
-    <p id="message"></p>
-  </div>
 
-  <div class="container hidden" id="dashboard">
-    <h1>لوحة التحكم</h1>
-    <p class="subtitle">Pharmacy Sales Management</p>
-    <div class="info">
-      <p>الاسم: <strong id="userName"></strong></p>
-      <p>الصلاحية: <strong id="userRole"></strong></p>
-    </div>
-    <button type="button" onclick="logout()">تسجيل الخروج</button>
-  </div>
+<header>
+<h2>Pharmacy Sales Management</h2>
+<small>نظام إدارة ومتابعة مبيعات الصيدليات</small>
+</header>
 
-  <script>
-    const SUPABASE_URL = "https://lxmgjnwglpwlhywdiyzd.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_CoH3arbyR6zfMcWYY1bJGw_ZZtfjNPh";
+<div class="container">
 
-    const db = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_ANON_KEY
-    );
+<div id="login" class="card login">
+<h3>تسجيل دخول المدير</h3>
+<label>البريد الإلكتروني</label>
+<input id="email" type="email" placeholder="Email">
+<label>كلمة المرور</label>
+<input id="password" type="password" placeholder="Password">
+<button class="action" onclick="loginUser()">تسجيل الدخول</button>
+<p class="muted">استخدم حساب المدير الذي أنشأته سابقاً.</p>
+</div>
 
-    async function login() {
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-      const message = document.getElementById("message");
-      const btn = document.getElementById("loginBtn");
+<div id="app" class="hidden">
+<div class="card">
+<span id="username"></span>
+<button class="action secondary" style="float:left" onclick="logoutUser()">تسجيل الخروج</button>
+<div style="clear:both"></div>
+</div>
 
-      if (!email || !password) {
-        message.textContent = "اكتب البريد الإلكتروني وكلمة المرور";
-        return;
-      }
+<div id="message"></div>
 
-      if (SUPABASE_ANON_KEY.includes("ضع_مفتاح")) {
-        message.textContent = "مفتاح الاتصال لم يتم وضعه بعد";
-        return;
-      }
+<nav id="navigation">
+<button class="active" onclick="showPage('dashboard',this)">الرئيسية</button>
+<button onclick="showPage('areas',this)">المناطق</button>
+<button onclick="showPage('customers',this)">الصيدليات والعملاء</button>
+<button onclick="showPage('products',this)">المنتجات</button>
+<button onclick="showPage('sales',this)">المبيعات</button>
+<button onclick="showPage('visits',this)">الزيارات</button>
+<button onclick="showPage('targets',this)">التارجت</button>
+</nav>
 
-      btn.disabled = true;
-      message.textContent = "جاري تسجيل الدخول...";
+<section id="dashboard">
+<h3>لوحة التحكم</h3>
+<div class="stats">
+<div class="stat">عدد العملاء<b id="customerCount">0</b></div>
+<div class="stat">عدد المنتجات<b id="productCount">0</b></div>
+<div class="stat">عدد الزيارات<b id="visitCount">0</b></div>
+<div class="stat">عدد عمليات البيع<b id="salesCount">0</b></div>
+</div>
+<div class="card">
+<h3>إجمالي الكميات المباعة</h3>
+<b id="totalQuantity" style="font-size:28px;color:#d92735">0</b>
+<p class="muted">إجمالي الكميات المسجلة في قاعدة البيانات.</p>
+<button class="action" onclick="refreshAll()">تحديث البيانات</button>
+</div>
+</section>
 
-      try {
-        const { data, error } = await db.auth.signInWithPassword({
-          email: email,
-          password: password
-        });
+<section id="managerPage" class="hidden">
+<div class="card">
+<h3 id="formTitle">إضافة جديد</h3>
+<form id="dataForm">
+<div id="fields"></div>
+<button class="action" type="submit">حفظ البيانات</button>
+<button class="action secondary hidden" type="button" id="cancelEdit" onclick="resetForm()">إلغاء التعديل</button>
+</form>
+</div>
+<div class="card">
+<h3 id="listTitle">البيانات المسجلة</h3>
+<div class="tablewrap">
+<table>
+<thead id="tableHead"></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+</div>
+</section>
+</div>
+</div>
 
-        if (error) throw error;
+<script>
+const SUPABASE_URL = "https://lxmgjnwglpwlhywdiyzd.supabase.co";
+const SUPABASE_KEY = "sb_publishable_CoH3arbyR6zfMcWYY1bJGw_ZZtfjNPh";
 
-        const { data: profile, error: profileError } = await db
-          .from("profiles")
-          .select("full_name, role, active")
-          .eq("id", data.user.id)
-          .single();
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-        if (profileError) throw profileError;
+let currentUser=null;
+let currentProfile=null;
+let currentTable=null;
+let editId=null;
+let cache={};
 
-        if (!profile || profile.active === false) {
-          throw new Error("الحساب غير مفعل");
-        }
+const configs={
+areas:{
+title:"المناطق",
+fields:[
+{key:"name",label:"اسم المنطقة",type:"text",required:true}
+],
+columns:["name"],
+labels:["اسم المنطقة"]
+},
+customers:{
+title:"الصيدليات والعملاء",
+fields:[
+{key:"name",label:"اسم الصيدلية أو الشركة",type:"text",required:true},
+{key:"customer_type",label:"نوع العميل (pharmacy أو distributor)",type:"text",required:true},
+{key:"area_id",label:"المنطقة",type:"select",source:"areas"},
+{key:"phone",label:"رقم الهاتف",type:"text"},
+{key:"address",label:"العنوان",type:"text"},
+{key:"notes",label:"ملاحظات",type:"textarea"}
+],
+columns:["name","customer_type","area_id","phone"],
+labels:["اسم العميل","النوع","المنطقة","الهاتف"]
+},
+products:{
+title:"المنتجات",
+fields:[
+{key:"name",label:"اسم المنتج",type:"text",required:true},
+{key:"unit",label:"الوحدة (علبة / قطعة)",type:"text"},
+{key:"active",label:"المنتج نشط؟",type:"checkbox"}
+],
+columns:["name","unit","active"],
+labels:["المنتج","الوحدة","نشط"]
+},
+sales:{
+title:"المبيعات",
+fields:[
+{key:"customer_id",label:"العميل",type:"select",source:"customers",required:true},
+{key:"product_id",label:"المنتج",type:"select",source:"products",required:true},
+{key:"quantity",label:"الكمية",type:"number",required:true},
+{key:"sale_date",label:"تاريخ البيع",type:"date",required:true},
+{key:"notes",label:"ملاحظات",type:"textarea"}
+],
+columns:["customer_id","product_id","quantity","sale_date"],
+labels:["العميل","المنتج","الكمية","التاريخ"]
+},
+visits:{
+title:"الزيارات",
+fields:[
+{key:"customer_id",label:"العميل",type:"select",source:"customers",required:true},
+{key:"visit_date",label:"تاريخ الزيارة",type:"date",required:true},
+{key:"result",label:"نتيجة الزيارة",type:"text"},
+{key:"next_visit_date",label:"موعد الزيارة القادمة",type:"date"},
+{key:"notes",label:"ملاحظات",type:"textarea"}
+],
+columns:["customer_id","visit_date","result","next_visit_date"],
+labels:["العميل","تاريخ الزيارة","النتيجة","الزيارة القادمة"]
+},
+targets:{
+title:"التارجت الشهري",
+fields:[
+{key:"product_id",label:"المنتج",type:"select",source:"products",required:true},
+{key:"target_month",label:"الشهر (مثال 2026-12)",type:"month",required:true},
+{key:"customer_type",label:"نوع العميل",type:"text"},
+{key:"target_quantity",label:"الكمية المستهدفة",type:"number",required:true}
+],
+columns:["product_id","target_month","customer_type","target_quantity"],
+labels:["المنتج","الشهر","نوع العميل","التارجت"]
+}
+};
 
-        document.getElementById("login").classList.add("hidden");
-        document.getElementById("dashboard").classList.remove("hidden");
-        document.getElementById("userName").textContent =
-          profile.full_name || email;
-        document.getElementById("userRole").textContent =
-          profile.role === "manager" ? "مدير النظام" : "مندوب مبيعات";
+function notify(message,error=false){
+const el=document.getElementById("message");
+el.textContent=message;
+el.style.display="block";
+el.style.background=error?"#fee2e2":"#dcfce7";
+el.style.color=error?"#991b1b":"#166534";
+window.scrollTo(0,0);
+}
 
-      } catch (error) {
-        message.textContent = "خطأ: " + error.message;
-      } finally {
-        btn.disabled = false;
-      }
-    }
+function esc(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
 
-    async function logout() {
-      await db.auth.signOut();
-      document.getElementById("dashboard").classList.add("hidden");
-      document.getElementById("login").classList.remove("hidden");
-      document.getElementById("message").textContent = "";
-      document.getElementById("password").value = "";
-    }
-  </script>
+async function loginUser(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error){notify(error.message,true);return;}
+await startApp(data.user);
+}
+
+async function logoutUser(){
+await db.auth.signOut();
+location.reload();
+}
+
+async function startApp(user){
+currentUser=user;
+const {data,error}=await db.from("profiles")
+.select("*").eq("id",user.id).single();
+
+if(error){notify("تعذر قراءة بيانات المستخدم: "+error.message,true);return;}
+if(!data.active || data.role!=="manager"){
+notify("هذا الحساب ليس لديه صلاحية مدير نشط.",true);
+await db.auth.signOut();
+return;
+}
+
+currentProfile=data;
+document.getElementById("login").classList.add("hidden");
+document.getElementById("app").classList.remove("hidden");
+document.getElementById("username").textContent=
+"مرحباً "+(data.full_name||"المدير")+" | مدير النظام";
+
+await refreshAll();
+}
+
+async function refreshAll(){
+for(const table of Object.keys(configs)){
+const {data,error}=await db.from(table).select("*");
+if(error){notify("خطأ في تحميل "+table+": "+error.message,true);continue;}
+cache[table]=data||[];
+}
+updateDashboard();
+if(currentTable)renderTable();
+}
+
+function updateDashboard(){
+const sales=cache.sales||[];
+document.getElementById("customerCount").textContent=(cache.customers||[]).length;
+document.getElementById("productCount").textContent=(cache.products||[]).length;
+document.getElementById("visitCount").textContent=(cache.visits||[]).length;
+document.getElementById("salesCount").textContent=sales.length;
+document.getElementById("totalQuantity").textContent=
+sales.reduce((sum,row)=>sum+Number(row.quantity||0),0);
+}
+
+function showPage(page,button){
+document.getElementById("dashboard").classList.toggle("hidden",page!=="dashboard");
+document.getElementById("managerPage").classList.toggle("hidden",page==="dashboard");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+if(page!=="dashboard"){
+currentTable=page;
+editId=null;
+renderForm();
+renderTable();
+}
+}
+
+function renderForm(){
+const config=configs[currentTable];
+document.getElementById("formTitle").textContent="إضافة "+config.title;
+document.getElementById("listTitle").textContent="قائمة "+config.title;
+document.getElementById("fields").innerHTML=config.fields.map(field=>{
+let value="";
+if(field.type==="date")value=new Date().toISOString().slice(0,10);
+if(field.type==="month")value=new Date().toISOString().slice(0,7);
+
+if(field.type==="select"){
+const options=(cache[field.source]||[]).map(item=>
+`<option value="${esc(item.id)}">${esc(item.name)}</option>`
+).join("");
+return `<label>${esc(field.label)}</label>
+<select id="f_${field.key}" ${field.required?"required":""}>
+<option value="">اختر</option>${options}
+</select>`;
+}
+if(field.type==="textarea"){
+return `<label>${esc(field.label)}</label>
+<textarea id="f_${field.key}"></textarea>`;
+}
+if(field.type==="checkbox"){
+return `<label><input style="width:auto" type="checkbox" id="f_${field.key}" checked> ${esc(field.label)}</label>`;
+}
+return `<label>${esc(field.label)}</label>
+<input id="f_${field.key}" type="${field.type}" value="${value}"
+${field.required?"required":""} ${field.type==="number"?"min='0'":""}>`;
+}).join("");
+document.getElementById("cancelEdit").classList.toggle("hidden",!editId);
+document.getElementById("dataForm").onsubmit=saveRecord;
+}
+
+async function saveRecord(event){
+event.preventDefault();
+const config=configs[currentTable];
+const record={};
+
+for(const field of config.fields){
+const el=document.getElementById("f_"+field.key);
+if(field.type==="checkbox")record[field.key]=el.checked;
+else record[field.key]=el.value||null;
+}
+if(currentTable==="sales"||currentTable==="visits"){
+record.created_by=currentUser.id;
+}
+if(currentTable==="customers"){
+record.created_by=currentUser.id;
+}
+
+let result;
+if(editId){
+result=await db.from(currentTable).update(record).eq("id",editId);
+}else{
+result=await db.from(currentTable).insert(record);
+}
+if(result.error){notify("لم يتم الحفظ: "+result.error.message,true);return;}
+notify("تم حفظ البيانات بنجاح.");
+resetForm();
+await refreshAll();
+}
+
+function resetForm(){
+editId=null;
+renderForm();
+}
+
+function nameFor(table,id){
+const row=(cache[table]||[]).find(x=>x.id===id);
+return row?row.name||row.full_name||id:"-";
+}
+
+function displayValue(key,value){
+if(key==="area_id")return nameFor("areas",value);
+if(key==="customer_id")return nameFor("customers",value);
+if(key==="product_id")return nameFor("products",value);
+if(typeof value==="boolean")return value?"نعم":"لا";
+return value??"-";
+}
+
+function renderTable(){
+const config=configs[currentTable];
+document.getElementById("tableHead").innerHTML=
+"<tr>"+config.labels.map(x=>`<th>${esc(x)}</th>`).join("")+
+"<th>الإجراءات</th></tr>";
+
+const rows=cache[currentTable]||[];
+document.getElementById("tableBody").innerHTML=rows.map(row=>
+"<tr>"+config.columns.map(key=>
+`<td>${esc(displayValue(key,row[key]))}</td>`
+).join("")+
+`<td>
+<button class="action secondary" onclick="editRecord('${row.id}')">تعديل</button>
+<button class="action danger" onclick="deleteRecord('${row.id}')">حذف</button>
+</td></tr>`
+).join("")||`<tr><td colspan="${config.columns.length+1}">لا توجد بيانات حتى الآن</td></tr>`;
+}
+
+function editRecord(id){
+const row=(cache[currentTable]||[]).find(x=>x.id===id);
+if(!row)return;
+editId=id;
+renderForm();
+for(const field of configs[currentTable].fields){
+const el=document.getElementById("f_"+field.key);
+if(!el)continue;
+if(field.type==="checkbox")el.checked=!!row[field.key];
+else el.value=row[field.key]??"";
+}
+document.getElementById("formTitle").textContent="تعديل البيانات";
+document.getElementById("cancelEdit").classList.remove("hidden");
+window.scrollTo(0,0);
+}
+
+async function deleteRecord(id){
+if(!confirm("هل أنت متأكد من حذف هذا السجل؟"))return;
+const {error}=await db.from(currentTable).delete().eq("id",id);
+if(error){notify("تعذر الحذف: "+error.message,true);return;}
+notify("تم الحذف.");
+await refreshAll();
+}
+
+db.auth.getSession().then(async({data})=>{
+if(data.session)await startApp(data.session.user);
+});
+
+db.auth.onAuthStateChange((event,session)=>{
+if(event==="SIGNED_OUT"){
+document.getElementById("app").classList.add("hidden");
+document.getElementById("login").classList.remove("hidden");
+}
+});
+</script>
 </body>
 </html>
