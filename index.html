@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pharmacy Sales Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f8;font-family:Arial,sans-serif;color:#202b3c}
+.container{max-width:430px;margin:65px auto;padding:20px}
+.card{background:white;padding:28px;border-radius:18px;box-shadow:0 5px 25px #0000000c}
+h1{text-align:center;font-size:25px;margin:5px 0}
+.sub{text-align:center;color:#788397;margin-bottom:28px}
+label{display:block;margin:16px 0 7px;font-weight:bold}
+input{width:100%;padding:14px;border:1px solid #dce1e8;border-radius:9px;font-size:16px}
+button{width:100%;padding:15px;background:#bd2635;color:white;border:0;border-radius:9px;font-size:16px;font-weight:bold;margin-top:22px}
+button:disabled{opacity:.6}
+#message{margin-top:16px;text-align:center;line-height:1.7}
+.hidden{display:none}
+.dashboard{text-align:center}
+.welcome{background:#f8e9eb;padding:20px;border-radius:12px;margin-top:20px}
+.logout{background:#344054}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<h1>Pharmacy Sales</h1>
+<div class="sub">Sales Management System</div>
+
+<div id="login">
+<h3>تسجيل الدخول</h3>
+<label>البريد الإلكتروني</label>
+<input id="email" type="email" placeholder="Email">
+<label>كلمة المرور</label>
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn" onclick="login()">دخول</button>
+<div id="message"></div>
+</div>
+
+<div id="dashboard" class="dashboard hidden">
+<h2>أهلاً بك</h2>
+<div class="welcome">
+<h3 id="userName"></h3>
+<p id="userRole"></p>
+</div>
+<button class="logout" onclick="logout()">تسجيل الخروج</button>
+</div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://lxmgjnwglpwlhywdiyzd.supabase.co";
+const SUPABASE_ANON_KEY = "ضع_مفتاح_anon_أو_publishable_هنا";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_ANON_KEY
+);
+
+async function login(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+const message=document.getElementById("message");
+const btn=document.getElementById("loginBtn");
+
+if(!email||!password){
+message.textContent="اكتب البريد الإلكتروني وكلمة المرور.";
+return;
+}
+if(SUPABASE_ANON_KEY.includes("ضع_مفتاح")){
+message.textContent="لسه محتاجين نضيف مفتاح الاتصال بـ Supabase.";
+return;
+}
+
+btn.disabled=true;
+message.textContent="جاري تسجيل الدخول...";
+
+const {data,error}=await db.auth.signInWithPassword({email,password});
+btn.disabled=false;
+
+if(error){
+message.textContent="تعذر تسجيل الدخول: "+error.message;
+return;
+}
+await showDashboard(data.user);
+}
+
+async function showDashboard(user){
+const {data:profile,error}=await db
+.from("profiles")
+.select("full_name, role, active")
+.eq("id",user.id)
+.single();
+
+if(error||!profile){
+document.getElementById("message").textContent=
+"تم تسجيل الدخول، لكن تعذر تحميل بيانات الحساب.";
+return;
+}
+
+if(!profile.active){
+await db.auth.signOut();
+document.getElementById("message").textContent=
+"هذا الحساب غير مفعل. تواصل مع المدير.";
+return;
+}
+
+document.getElementById("login").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+document.getElementById("userName").textContent=profile.full_name;
+document.getElementById("userRole").textContent=
+profile.role==="manager"?"مدير النظام":"مندوب مبيعات";
+}
+
+async function logout(){
+await db.auth.signOut();
+document.getElementById("dashboard").classList.add("hidden");
+document.getElementById("login").classList.remove("hidden");
+document.getElementById("message").textContent="";
+document.getElementById("password").value="";
+}
+
+async function checkSession(){
+if(SUPABASE_ANON_KEY.includes("ضع_مفتاح"))return;
+const {data}=await db.auth.getSession();
+if(data.session)await showDashboard(data.session.user);
+}
+checkSession();
+</script>
+</body>
+</html>
