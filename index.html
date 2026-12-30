@@ -20,6 +20,7 @@
 <div class="stats"><div class="stat">عدد العملاء<b id="customerCount">0</b></div><div class="stat">عدد المنتجات<b id="productCount">0</b></div><div class="stat">عدد الزيارات<b id="visitCount">0</b></div><div class="stat">عدد عمليات البيع<b id="salesCount">0</b></div></div><button class="action" onclick="refreshAll()">تحديث البيانات</button></section>
 <section id="managerPage" class="hidden"><div class="card"><h3 id="formTitle">إضافة جديد</h3><form id="dataForm"><div id="fields"></div><button class="action" type="submit">حفظ البيانات</button><button class="action secondary hidden" type="button" id="cancelEdit" onclick="resetForm()">إلغاء التعديل</button></form></div><div class="card"><h3 id="listTitle">البيانات المسجلة</h3><div class="tablewrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div></div></section>
 </div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://lxmgjnwglpwlhywdiyzd.supabase.co";
 const SUPABASE_KEY="sb_publishable_CoH3arbyR6zfMcWYY1bJGw_ZZtfjNPh";
