@@ -159,16 +159,17 @@ columns:["name","unit","active"],
 labels:["المنتج","الوحدة","نشط"]
 },
 sales:{
-title:"المبيعات",
-fields:[
-{key:"customer_id",label:"العميل",type:"select",source:"customers",required:true},
-{key:"product_id",label:"المنتج",type:"select",source:"products",required:true},
-{key:"quantity",label:"الكمية",type:"number",required:true},
-{key:"sale_date",label:"تاريخ البيع",type:"date",required:true},
-{key:"notes",label:"ملاحظات",type:"textarea"}
-],
-columns:["customer_id","product_id","quantity","sale_date"],
-labels:["العميل","المنتج","الكمية","التاريخ"]
+  title:"المبيعات",
+  fields:[
+    {key:"customer_id",label:"العميل",type:"select",source:"customers",required:true},
+    {key:"product_id",label:"المنتج",type:"select",source:"products",required:true},
+    {key:"quantity",label:"الكمية الأساسية",type:"number",required:true},
+    {key:"bonus_quantity",label:"كمية البونص",type:"number"},
+    {key:"sale_date",label:"تاريخ البيع",type:"date",required:true},
+    {key:"notes",label:"ملاحظات",type:"textarea"}
+  ],
+  columns:["customer_id","product_id","quantity","bonus_quantity","sale_date"],
+  labels:["العميل","المنتج","الكمية الأساسية","البونص","التاريخ"]
 },
 visits:{
 title:"الزيارات",
@@ -318,6 +319,7 @@ const record={};
 for(const field of config.fields){
 const el=document.getElementById("f_"+field.key);
 if(field.type==="checkbox")record[field.key]=el.checked;
+else if(field.type==="number") record[field.key]=Number(el.value||0);
 else record[field.key]=el.value||null;
 }
 if(currentTable==="sales"||currentTable==="visits"){
