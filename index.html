@@ -87,7 +87,7 @@ h3{margin-top:5px}
 <div class="card">
 <h3>إجمالي الكميات المباعة</h3>
 <b id="totalQuantity" style="font-size:28px;color:#d92735">0</b>
-<p class="muted">إجمالي الكميات المسجلة في قاعدة البيانات.</p>
+<p class="muted">إجمالي الكميات الأساسية المسجلة، بدون البونص.</p>
 <button class="action" onclick="refreshAll()">تحديث البيانات</button>
 </div>
 </section>
@@ -152,24 +152,25 @@ products:{
 title:"المنتجات",
 fields:[
 {key:"name",label:"اسم المنتج",type:"text",required:true},
+{key:"concentration",label:"التركيز (مثال 500 أو 1000)",type:"text"},
 {key:"unit",label:"الوحدة (علبة / قطعة)",type:"text"},
 {key:"active",label:"المنتج نشط؟",type:"checkbox"}
 ],
-columns:["name","unit","active"],
-labels:["المنتج","الوحدة","نشط"]
+columns:["name","concentration","unit","active"],
+labels:["اسم المنتج","التركيز","الوحدة","نشط"]
 },
 sales:{
-  title:"المبيعات",
-  fields:[
-    {key:"customer_id",label:"العميل",type:"select",source:"customers",required:true},
-    {key:"product_id",label:"المنتج",type:"select",source:"products",required:true},
-    {key:"quantity",label:"الكمية الأساسية",type:"number",required:true},
-    {key:"bonus_quantity",label:"كمية البونص",type:"number"},
-    {key:"sale_date",label:"تاريخ البيع",type:"date",required:true},
-    {key:"notes",label:"ملاحظات",type:"textarea"}
-  ],
-  columns:["customer_id","product_id","quantity","bonus_quantity","sale_date"],
-  labels:["العميل","المنتج","الكمية الأساسية","البونص","التاريخ"]
+title:"المبيعات",
+fields:[
+{key:"customer_id",label:"العميل",type:"select",source:"customers",required:true},
+{key:"product_id",label:"المنتج",type:"select",source:"products",required:true},
+{key:"quantity",label:"الكمية الأساسية",type:"number",required:true},
+{key:"bonus_quantity",label:"كمية البونص",type:"number"},
+{key:"sale_date",label:"تاريخ البيع",type:"date",required:true},
+{key:"notes",label:"ملاحظات",type:"textarea"}
+],
+columns:["customer_id","product_id","quantity","bonus_quantity","sale_date"],
+labels:["العميل","المنتج","الكمية الأساسية","البونص","التاريخ"]
 },
 visits:{
 title:"الزيارات",
@@ -187,7 +188,7 @@ targets:{
 title:"التارجت الشهري",
 fields:[
 {key:"product_id",label:"المنتج",type:"select",source:"products",required:true},
-{key:"target_month",label:"الشهر (مثال 2026-12)",type:"month",required:true},
+{key:"target_month",label:"الشهر",type:"month",required:true},
 {key:"customer_type",label:"نوع العميل",type:"text"},
 {key:"target_quantity",label:"الكمية المستهدفة",type:"number",required:true}
 ],
@@ -209,6 +210,15 @@ function esc(value){
 return String(value??"").replace(/[&<>"']/g,c=>({
 "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
+}
+
+function productLabel(item){
+if(!item)return "-";
+let label=item.name||"";
+if(item.concentration){
+label+=" - "+item.concentration;
+}
+return label;
 }
 
 async function loginUser(){
@@ -282,31 +292,42 @@ function renderForm(){
 const config=configs[currentTable];
 document.getElementById("formTitle").textContent="إضافة "+config.title;
 document.getElementById("listTitle").textContent="قائمة "+config.title;
+
 document.getElementById("fields").innerHTML=config.fields.map(field=>{
 let value="";
 if(field.type==="date")value=new Date().toISOString().slice(0,10);
 if(field.type==="month")value=new Date().toISOString().slice(0,7);
 
 if(field.type==="select"){
-const options=(cache[field.source]||[]).map(item=>
-`<option value="${esc(item.id)}">${esc(item.name)}</option>`
-).join("");
+const options=(cache[field.source]||[])
+.filter(item=>field.source!=="products" || item.active!==false)
+.map(item=>{
+const label=field.source==="products"
+?productLabel(item)
+:item.name||item.full_name||"";
+return `<option value="${esc(item.id)}">${esc(label)}</option>`;
+}).join("");
+
 return `<label>${esc(field.label)}</label>
 <select id="f_${field.key}" ${field.required?"required":""}>
 <option value="">اختر</option>${options}
 </select>`;
 }
+
 if(field.type==="textarea"){
 return `<label>${esc(field.label)}</label>
 <textarea id="f_${field.key}"></textarea>`;
 }
+
 if(field.type==="checkbox"){
 return `<label><input style="width:auto" type="checkbox" id="f_${field.key}" checked> ${esc(field.label)}</label>`;
 }
+
 return `<label>${esc(field.label)}</label>
 <input id="f_${field.key}" type="${field.type}" value="${value}"
 ${field.required?"required":""} ${field.type==="number"?"min='0'":""}>`;
 }).join("");
+
 document.getElementById("cancelEdit").classList.toggle("hidden",!editId);
 document.getElementById("dataForm").onsubmit=saveRecord;
 }
@@ -319,9 +340,10 @@ const record={};
 for(const field of config.fields){
 const el=document.getElementById("f_"+field.key);
 if(field.type==="checkbox")record[field.key]=el.checked;
-else if(field.type==="number") record[field.key]=Number(el.value||0);
+else if(field.type==="number")record[field.key]=Number(el.value||0);
 else record[field.key]=el.value||null;
 }
+
 if(currentTable==="sales"||currentTable==="visits"){
 record.created_by=currentUser.id;
 }
@@ -335,7 +357,12 @@ result=await db.from(currentTable).update(record).eq("id",editId);
 }else{
 result=await db.from(currentTable).insert(record);
 }
-if(result.error){notify("لم يتم الحفظ: "+result.error.message,true);return;}
+
+if(result.error){
+notify("لم يتم الحفظ: "+result.error.message,true);
+return;
+}
+
 notify("تم حفظ البيانات بنجاح.");
 resetForm();
 await refreshAll();
@@ -348,7 +375,9 @@ renderForm();
 
 function nameFor(table,id){
 const row=(cache[table]||[]).find(x=>x.id===id);
-return row?row.name||row.full_name||id:"-";
+if(!row)return "-";
+if(table==="products")return productLabel(row);
+return row.name||row.full_name||id;
 }
 
 function displayValue(key,value){
@@ -361,11 +390,13 @@ return value??"-";
 
 function renderTable(){
 const config=configs[currentTable];
+
 document.getElementById("tableHead").innerHTML=
 "<tr>"+config.labels.map(x=>`<th>${esc(x)}</th>`).join("")+
 "<th>الإجراءات</th></tr>";
 
 const rows=cache[currentTable]||[];
+
 document.getElementById("tableBody").innerHTML=rows.map(row=>
 "<tr>"+config.columns.map(key=>
 `<td>${esc(displayValue(key,row[key]))}</td>`
@@ -380,14 +411,17 @@ document.getElementById("tableBody").innerHTML=rows.map(row=>
 function editRecord(id){
 const row=(cache[currentTable]||[]).find(x=>x.id===id);
 if(!row)return;
+
 editId=id;
 renderForm();
+
 for(const field of configs[currentTable].fields){
 const el=document.getElementById("f_"+field.key);
 if(!el)continue;
 if(field.type==="checkbox")el.checked=!!row[field.key];
 else el.value=row[field.key]??"";
 }
+
 document.getElementById("formTitle").textContent="تعديل البيانات";
 document.getElementById("cancelEdit").classList.remove("hidden");
 window.scrollTo(0,0);
@@ -395,8 +429,13 @@ window.scrollTo(0,0);
 
 async function deleteRecord(id){
 if(!confirm("هل أنت متأكد من حذف هذا السجل؟"))return;
+
 const {error}=await db.from(currentTable).delete().eq("id",id);
-if(error){notify("تعذر الحذف: "+error.message,true);return;}
+if(error){
+notify("تعذر الحذف: "+error.message,true);
+return;
+}
+
 notify("تم الحذف.");
 await refreshAll();
 }
