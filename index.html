@@ -22,7 +22,7 @@ nav button.active{background:#d92735;color:white}
 .stat b{display:block;font-size:25px;margin-top:10px;color:#d92735}
 input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #dce1e8;border-radius:8px;font-size:15px;background:white}
 label{font-size:13px;font-weight:bold}
-.action{border:0;padding:12px 18px;border-radius:8px;background:#d92735;color:white;font-weight:bold}
+.action{border:0;padding:12px 18px;border-radius:8px;background:#d92735;color:white;font-weight:bold;cursor:pointer}
 .secondary{background:#64748b}
 .danger{background:#b42332}
 table{width:100%;border-collapse:collapse;min-width:550px}
@@ -32,10 +32,9 @@ th{background:#f7f8fa}
 .hidden{display:none!important}
 .muted{color:#718096;font-size:13px}
 #message{padding:10px;border-radius:8px;margin:10px 0;display:none}
-#error{background:#fee2e2;color:#991b1b}
-#success{background:#dcfce7;color:#166534}
 .login{max-width:420px;margin:50px auto}
 h3{margin-top:5px}
+.target-input{max-width:150px;margin:0}
 </style>
 </head>
 <body>
@@ -85,9 +84,9 @@ h3{margin-top:5px}
 <div class="stat">عدد عمليات البيع<b id="salesCount">0</b></div>
 </div>
 <div class="card">
-<h3>إجمالي الكميات المباعة</h3>
+<h3>إجمالي الكميات الأساسية المباعة</h3>
 <b id="totalQuantity" style="font-size:28px;color:#d92735">0</b>
-<p class="muted">إجمالي الكميات الأساسية المسجلة، بدون البونص.</p>
+<p class="muted">لا تشمل كمية البونص.</p>
 <button class="action" onclick="refreshAll()">تحديث البيانات</button>
 </div>
 </section>
@@ -115,25 +114,18 @@ h3{margin-top:5px}
 </div>
 
 <script>
-const SUPABASE_URL = "https://lxmgjnwglpwlhywdiyzd.supabase.co";
-const SUPABASE_KEY = "sb_publishable_CoH3arbyR6zfMcWYY1bJGw_ZZtfjNPh";
+const SUPABASE_URL="https://lxmgjnwglpwlhywdiyzd.supabase.co";
+const SUPABASE_KEY="sb_publishable_CoH3arbyR6zfMcWYY1bJGw_ZZtfjNPh";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let currentUser=null;
-let currentProfile=null;
-let currentTable=null;
-let editId=null;
-let cache={};
+let currentUser=null,currentProfile=null,currentTable=null,editId=null,cache={};
+let targetPeriod={type:"month",year:new Date().getFullYear(),month:String(new Date().getMonth()+1).padStart(2,"0"),quarter:"1",customerType:""};
 
 const configs={
 areas:{
 title:"المناطق",
-fields:[
-{key:"name",label:"اسم المنطقة",type:"text",required:true}
-],
-columns:["name"],
-labels:["اسم المنطقة"]
+fields:[{key:"name",label:"اسم المنطقة",type:"text",required:true}],
+columns:["name"],labels:["اسم المنطقة"]
 },
 customers:{
 title:"الصيدليات والعملاء",
@@ -184,17 +176,7 @@ fields:[
 columns:["customer_id","visit_date","result","next_visit_date"],
 labels:["العميل","تاريخ الزيارة","النتيجة","الزيارة القادمة"]
 },
-targets:{
-title:"التارجت الشهري",
-fields:[
-{key:"product_id",label:"المنتج",type:"select",source:"products",required:true},
-{key:"target_month",label:"الشهر",type:"month",required:true},
-{key:"customer_type",label:"نوع العميل",type:"text"},
-{key:"target_quantity",label:"الكمية المستهدفة",type:"number",required:true}
-],
-columns:["product_id","target_month","customer_type","target_quantity"],
-labels:["المنتج","الشهر","نوع العميل","التارجت"]
-}
+targets:{title:"إدارة التارجت",fields:[],columns:[],labels:[]}
 };
 
 function notify(message,error=false){
@@ -214,11 +196,7 @@ return String(value??"").replace(/[&<>"']/g,c=>({
 
 function productLabel(item){
 if(!item)return "-";
-let label=item.name||"";
-if(item.concentration){
-label+=" - "+item.concentration;
-}
-return label;
+return (item.name||"")+(item.concentration?" - "+item.concentration:"");
 }
 
 async function loginUser(){
@@ -236,22 +214,17 @@ location.reload();
 
 async function startApp(user){
 currentUser=user;
-const {data,error}=await db.from("profiles")
-.select("*").eq("id",user.id).single();
-
+const {data,error}=await db.from("profiles").select("*").eq("id",user.id).single();
 if(error){notify("تعذر قراءة بيانات المستخدم: "+error.message,true);return;}
-if(!data.active || data.role!=="manager"){
+if(!data.active||data.role!=="manager"){
 notify("هذا الحساب ليس لديه صلاحية مدير نشط.",true);
 await db.auth.signOut();
 return;
 }
-
 currentProfile=data;
 document.getElementById("login").classList.add("hidden");
 document.getElementById("app").classList.remove("hidden");
-document.getElementById("username").textContent=
-"مرحباً "+(data.full_name||"المدير")+" | مدير النظام";
-
+document.getElementById("username").textContent="مرحباً "+(data.full_name||"المدير")+" | مدير النظام";
 await refreshAll();
 }
 
@@ -262,7 +235,10 @@ if(error){notify("خطأ في تحميل "+table+": "+error.message,true);contin
 cache[table]=data||[];
 }
 updateDashboard();
-if(currentTable)renderTable();
+if(currentTable){
+if(currentTable==="targets")renderTargetPage();
+else renderTable();
+}
 }
 
 function updateDashboard(){
@@ -271,8 +247,7 @@ document.getElementById("customerCount").textContent=(cache.customers||[]).lengt
 document.getElementById("productCount").textContent=(cache.products||[]).length;
 document.getElementById("visitCount").textContent=(cache.visits||[]).length;
 document.getElementById("salesCount").textContent=sales.length;
-document.getElementById("totalQuantity").textContent=
-sales.reduce((sum,row)=>sum+Number(row.quantity||0),0);
+document.getElementById("totalQuantity").textContent=sales.reduce((sum,row)=>sum+Number(row.quantity||0),0);
 }
 
 function showPage(page,button){
@@ -283,8 +258,12 @@ button.classList.add("active");
 if(page!=="dashboard"){
 currentTable=page;
 editId=null;
+if(page==="targets"){
+renderTargetPage();
+}else{
 renderForm();
 renderTable();
+}
 }
 }
 
@@ -300,32 +279,16 @@ if(field.type==="month")value=new Date().toISOString().slice(0,7);
 
 if(field.type==="select"){
 const options=(cache[field.source]||[])
-.filter(item=>field.source!=="products" || item.active!==false)
+.filter(item=>field.source!=="products"||item.active!==false)
 .map(item=>{
-const label=field.source==="products"
-?productLabel(item)
-:item.name||item.full_name||"";
+const label=field.source==="products"?productLabel(item):(item.name||item.full_name||"");
 return `<option value="${esc(item.id)}">${esc(label)}</option>`;
 }).join("");
-
-return `<label>${esc(field.label)}</label>
-<select id="f_${field.key}" ${field.required?"required":""}>
-<option value="">اختر</option>${options}
-</select>`;
+return `<label>${esc(field.label)}</label><select id="f_${field.key}" ${field.required?"required":""}><option value="">اختر</option>${options}</select>`;
 }
-
-if(field.type==="textarea"){
-return `<label>${esc(field.label)}</label>
-<textarea id="f_${field.key}"></textarea>`;
-}
-
-if(field.type==="checkbox"){
-return `<label><input style="width:auto" type="checkbox" id="f_${field.key}" checked> ${esc(field.label)}</label>`;
-}
-
-return `<label>${esc(field.label)}</label>
-<input id="f_${field.key}" type="${field.type}" value="${value}"
-${field.required?"required":""} ${field.type==="number"?"min='0'":""}>`;
+if(field.type==="textarea")return `<label>${esc(field.label)}</label><textarea id="f_${field.key}"></textarea>`;
+if(field.type==="checkbox")return `<label><input style="width:auto" type="checkbox" id="f_${field.key}" checked> ${esc(field.label)}</label>`;
+return `<label>${esc(field.label)}</label><input id="f_${field.key}" type="${field.type}" value="${value}" ${field.required?"required":""} ${field.type==="number"?"min='0'":""}>`;
 }).join("");
 
 document.getElementById("cancelEdit").classList.toggle("hidden",!editId);
@@ -334,35 +297,20 @@ document.getElementById("dataForm").onsubmit=saveRecord;
 
 async function saveRecord(event){
 event.preventDefault();
-const config=configs[currentTable];
-const record={};
-
+const config=configs[currentTable],record={};
 for(const field of config.fields){
 const el=document.getElementById("f_"+field.key);
 if(field.type==="checkbox")record[field.key]=el.checked;
 else if(field.type==="number")record[field.key]=Number(el.value||0);
 else record[field.key]=el.value||null;
 }
+if(currentTable==="sales"||currentTable==="visits"||currentTable==="customers")record.created_by=currentUser.id;
 
-if(currentTable==="sales"||currentTable==="visits"){
-record.created_by=currentUser.id;
-}
-if(currentTable==="customers"){
-record.created_by=currentUser.id;
-}
+let result=editId
+?await db.from(currentTable).update(record).eq("id",editId)
+:await db.from(currentTable).insert(record);
 
-let result;
-if(editId){
-result=await db.from(currentTable).update(record).eq("id",editId);
-}else{
-result=await db.from(currentTable).insert(record);
-}
-
-if(result.error){
-notify("لم يتم الحفظ: "+result.error.message,true);
-return;
-}
-
+if(result.error){notify("لم يتم الحفظ: "+result.error.message,true);return;}
 notify("تم حفظ البيانات بنجاح.");
 resetForm();
 await refreshAll();
@@ -390,38 +338,26 @@ return value??"-";
 
 function renderTable(){
 const config=configs[currentTable];
-
-document.getElementById("tableHead").innerHTML=
-"<tr>"+config.labels.map(x=>`<th>${esc(x)}</th>`).join("")+
-"<th>الإجراءات</th></tr>";
-
+document.getElementById("tableHead").innerHTML="<tr>"+config.labels.map(x=>`<th>${esc(x)}</th>`).join("")+"<th>الإجراءات</th></tr>";
 const rows=cache[currentTable]||[];
-
 document.getElementById("tableBody").innerHTML=rows.map(row=>
-"<tr>"+config.columns.map(key=>
-`<td>${esc(displayValue(key,row[key]))}</td>`
-).join("")+
-`<td>
-<button class="action secondary" onclick="editRecord('${row.id}')">تعديل</button>
-<button class="action danger" onclick="deleteRecord('${row.id}')">حذف</button>
-</td></tr>`
+"<tr>"+config.columns.map(key=>`<td>${esc(displayValue(key,row[key]))}</td>`).join("")+
+`<td><button class="action secondary" onclick="editRecord('${row.id}')">تعديل</button>
+<button class="action danger" onclick="deleteRecord('${row.id}')">حذف</button></td></tr>`
 ).join("")||`<tr><td colspan="${config.columns.length+1}">لا توجد بيانات حتى الآن</td></tr>`;
 }
 
 function editRecord(id){
 const row=(cache[currentTable]||[]).find(x=>x.id===id);
 if(!row)return;
-
 editId=id;
 renderForm();
-
 for(const field of configs[currentTable].fields){
 const el=document.getElementById("f_"+field.key);
 if(!el)continue;
 if(field.type==="checkbox")el.checked=!!row[field.key];
 else el.value=row[field.key]??"";
 }
-
 document.getElementById("formTitle").textContent="تعديل البيانات";
 document.getElementById("cancelEdit").classList.remove("hidden");
 window.scrollTo(0,0);
@@ -429,15 +365,182 @@ window.scrollTo(0,0);
 
 async function deleteRecord(id){
 if(!confirm("هل أنت متأكد من حذف هذا السجل؟"))return;
-
 const {error}=await db.from(currentTable).delete().eq("id",id);
-if(error){
-notify("تعذر الحذف: "+error.message,true);
-return;
-}
-
+if(error){notify("تعذر الحذف: "+error.message,true);return;}
 notify("تم الحذف.");
 await refreshAll();
+}
+
+/* إدارة التارجت */
+
+function renderTargetPage(){
+document.getElementById("formTitle").textContent="إعداد التارجت";
+document.getElementById("listTitle").textContent="تارجت المنتجات للفترة المختارة";
+document.getElementById("cancelEdit").classList.add("hidden");
+
+const yearOptions=[];
+for(let y=new Date().getFullYear()-2;y<=new Date().getFullYear()+5;y++){
+yearOptions.push(`<option value="${y}" ${Number(targetPeriod.year)===y?"selected":""}>${y}</option>`);
+}
+
+document.getElementById("fields").innerHTML=`
+<label>نوع الفترة</label>
+<select id="targetType" onchange="changeTargetType(this.value)">
+<option value="month" ${targetPeriod.type==="month"?"selected":""}>شهري - Monthly</option>
+<option value="quarter" ${targetPeriod.type==="quarter"?"selected":""}>ربع سنوي - Quarterly</option>
+<option value="season" ${targetPeriod.type==="season"?"selected":""}>سيزون 12 شهر - Seasonal</option>
+</select>
+
+<label>السنة</label>
+<select id="targetYear" onchange="changeTargetYear(this.value)">${yearOptions.join("")}</select>
+
+<div id="monthBox" class="${targetPeriod.type==="month"?"":"hidden"}">
+<label>الشهر</label>
+<select id="targetMonth" onchange="changeTargetMonth(this.value)">
+${Array.from({length:12},(_,i)=>{
+const n=String(i+1).padStart(2,"0");
+return `<option value="${n}" ${targetPeriod.month===n?"selected":""}>${["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"][i]}</option>`;
+}).join("")}
+</select>
+</div>
+
+<div id="quarterBox" class="${targetPeriod.type==="quarter"?"":"hidden"}">
+<label>الربع السنوي</label>
+<select id="targetQuarter" onchange="changeTargetQuarter(this.value)">
+<option value="1" ${targetPeriod.quarter==="1"?"selected":""}>الربع الأول Q1</option>
+<option value="2" ${targetPeriod.quarter==="2"?"selected":""}>الربع الثاني Q2</option>
+<option value="3" ${targetPeriod.quarter==="3"?"selected":""}>الربع الثالث Q3</option>
+<option value="4" ${targetPeriod.quarter==="4"?"selected":""}>الربع الرابع Q4</option>
+</select>
+</div>
+
+<div>
+<label>نوع العميل (اختياري)</label>
+<select id="targetCustomerType" onchange="changeTargetCustomerType(this.value)">
+<option value="" ${targetPeriod.customerType===""?"selected":""}>كل العملاء</option>
+<option value="pharmacy" ${targetPeriod.customerType==="pharmacy"?"selected":""}>صيدليات</option>
+<option value="distributor" ${targetPeriod.customerType==="distributor"?"selected":""}>شركات توزيع</option>
+</select>
+</div>
+
+<p class="muted">اكتب التارجت الأساسي لكل منتج. البونص لا يدخل في تحقيق التارجت.</p>
+<button class="action" type="button" onclick="saveTargetPlan()">حفظ تارجت كل المنتجات</button>
+`;
+
+const products=cache.products||[];
+document.getElementById("tableHead").innerHTML="<tr><th>المنتج</th><th>التركيز</th><th>التارجت</th></tr>";
+
+document.getElementById("tableBody").innerHTML=products.map(product=>{
+const existing=findTarget(product.id);
+const value=existing?existing.target_quantity:"";
+return `<tr>
+<td>${esc(product.name)}</td>
+<td>${esc(product.concentration||"-")}</td>
+<td><input class="target-input" type="number" min="0" step="1" id="target_${product.id}" value="${esc(value)}" placeholder="أدخل التارجت"></td>
+</tr>`;
+}).join("")||'<tr><td colspan="3">لا توجد منتجات. أضف المنتجات أولاً من صفحة المنتجات.</td></tr>';
+}
+
+function findTarget(productId){
+const year=Number(targetPeriod.year);
+return (cache.targets||[]).find(row=>{
+if(row.product_id!==productId)return false;
+if((row.customer_type||"")!==targetPeriod.customerType)return false;
+if((row.period_type||"month")!==targetPeriod.type)return false;
+if(Number(row.period_year)!==year)return false;
+
+if(targetPeriod.type==="month"){
+if(!row.target_month)return false;
+const d=String(row.target_month).slice(0,7);
+return d===`${year}-${targetPeriod.month}`;
+}
+if(targetPeriod.type==="quarter"){
+return Number(row.quarter_number)===Number(targetPeriod.quarter);
+}
+return true;
+});
+}
+
+function changeTargetType(value){
+targetPeriod.type=value;
+renderTargetPage();
+}
+function changeTargetYear(value){
+targetPeriod.year=Number(value);
+renderTargetPage();
+}
+function changeTargetMonth(value){
+targetPeriod.month=value;
+renderTargetPage();
+}
+function changeTargetQuarter(value){
+targetPeriod.quarter=value;
+renderTargetPage();
+}
+function changeTargetCustomerType(value){
+targetPeriod.customerType=value;
+renderTargetPage();
+}
+
+async function saveTargetPlan(){
+const products=cache.products||[];
+if(!products.length){notify("لا توجد منتجات لحفظ التارجت لها.",true);return;}
+
+const year=Number(targetPeriod.year);
+let monthDate=null;
+if(targetPeriod.type==="month"){
+monthDate=`${year}-${targetPeriod.month}-01`;
+}
+
+let saved=0,errors=[];
+
+for(const product of products){
+const input=document.getElementById("target_"+product.id);
+if(!input)continue;
+
+const raw=input.value.trim();
+if(raw==="")continue;
+
+const quantity=Number(raw);
+if(!Number.isFinite(quantity)||quantity<0){
+errors.push(productLabel(product)+": قيمة غير صحيحة");
+continue;
+}
+
+const record={
+product_id:product.id,
+period_type:targetPeriod.type,
+period_year:year,
+quarter_number:targetPeriod.type==="quarter"?Number(targetPeriod.quarter):null,
+season_name:targetPeriod.type==="season"?"12-month":null,
+target_month:monthDate,
+customer_type:targetPeriod.customerType||null,
+target_quantity:quantity
+};
+
+const existing=findTarget(product.id);
+let result;
+
+if(existing){
+result=await db.from("targets").update(record).eq("id",existing.id);
+}else{
+result=await db.from("targets").insert(record);
+}
+
+if(result.error){
+errors.push(productLabel(product)+": "+result.error.message);
+}else{
+saved++;
+}
+}
+
+await refreshAll();
+
+if(errors.length){
+notify("تم حفظ "+saved+" تارجت. توجد أخطاء: "+errors.join(" | "),true);
+}else{
+notify("تم حفظ "+saved+" تارجت بنجاح. الخانات الفارغة لم يتم تغييرها.");
+}
 }
 
 db.auth.getSession().then(async({data})=>{
