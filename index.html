@@ -1,257 +1,32 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pharmacy Sales Management</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#202b3c;font-family:Arial,sans-serif}header{background:#172b4d;color:#fff;padding:18px}header h2{margin:0 0 7px;font-size:21px}header small{color:#cbd5e1}.container{max-width:1150px;margin:auto;padding:14px}.card,.kpi,.stat{background:#fff;border-radius:12px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #0000000b}.login{max-width:430px;margin:35px auto}h3{margin:5px 0 14px}label{display:block;font-size:13px;font-weight:bold;margin-top:7px}input,select,textarea{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #dce1e8;border-radius:8px;font-size:15px;background:#fff}textarea{min-height:75px}button{cursor:pointer}.action{border:0;padding:11px 16px;border-radius:8px;background:#d92735;color:#fff;font-weight:bold;margin:4px 2px}.secondary{background:#64748b}.danger{background:#a92332}.light{background:#e8edf3;color:#26364d}button:disabled{opacity:.6;cursor:wait}nav{display:flex;gap:7px;overflow-x:auto;padding:10px 0}nav button{white-space:nowrap;border:0;background:#fff;padding:11px 14px;border-radius:9px;color:#26364d;font-weight:bold}nav button.active{background:#d92735;color:#fff}.hidden{display:none!important}.muted{color:#718096;font-size:13px;line-height:1.6}#message,#loginMessage{padding:10px;border-radius:8px;margin:10px 0;display:none;white-space:pre-wrap}.stats,.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{margin:0}.stat b{display:block;font-size:24px;margin-top:8px;color:#d92735}.kpi{margin:0}.kpi span{font-size:13px;color:#64748b}.kpi strong{display:block;font-size:23px;color:#d92735;margin-top:8px}.progress{height:9px;background:#e8edf3;border-radius:20px;overflow:hidden;margin-top:8px}.progress>div{height:100%;background:#16a34a}.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:10px;border-bottom:1px solid #eee;text-align:right;font-size:13px;vertical-align:middle}th{background:#f7f8fa}.positive{color:#15803d}.negative{color:#b42332}.smallbtn{padding:6px 9px;font-size:12px;margin:2px}.target-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.target-item{border:1px solid #e5e7eb;border-radius:9px;padding:10px}.target-item input{margin-bottom:0}.inline-check{display:flex;align-items:center;gap:8px}.inline-check input{width:auto;margin:5px}.section-title{margin-top:22px}.invoice-line{border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin:10px 0;background:#fafbfc}.invoice-line-grid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end}.invoice-line-grid input,.invoice-line-grid select{margin-bottom:4px}.invoice-total{font-weight:bold;color:#d92735;margin:10px 0}
-@media(max-width:560px){.filters,.target-grid{grid-template-columns:1fr}.kpi strong{font-size:20px}.invoice-line-grid{grid-template-columns:1fr 1fr}.invoice-line-grid .product-field{grid-column:1/-1}.invoice-line-grid button{align-self:end}}
-</style>
-</head>
-<body>
-<header><h2>Pharmacy Sales Management</h2><small>نظام إدارة ومتابعة مبيعات الصيدليات</small></header>
-<div class="container">
-<section id="login" class="card login">
-<h3>تسجيل دخول المدير</h3>
-<label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="Email">
-<label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
-<button id="loginButton" class="action" type="button" onclick="loginUser()">تسجيل الدخول</button>
-<div id="loginMessage"></div><p class="muted">استخدم حساب المدير الذي أنشأته سابقاً.</p>
-</section>
-<main id="app" class="hidden">
-<div class="card"><span id="username"></span><button class="action secondary" style="float:left" onclick="logoutUser()">تسجيل الخروج</button><div style="clear:both"></div></div>
-<div id="message"></div>
-<nav>
-<button class="active" onclick="showPage('dashboard',this)">الرئيسية</button>
-<button onclick="showPage('areas',this)">المناطق</button>
-<button onclick="showPage('customers',this)">الصيدليات والعملاء</button>
-<button onclick="showPage('products',this)">المنتجات</button>
-<button onclick="showPage('sales',this)">الفواتير والمبيعات</button>
-<button onclick="showPage('visits',this)">الزيارات</button>
-<button onclick="showPage('targets',this)">التارجت</button>
-</nav>
-<section id="dashboard">
-<h3>لوحة الأداء</h3>
-<div class="card"><div class="filters">
-<div><label>نوع الفترة</label><select id="dashType" onchange="updateDashVisibility();renderDashboardPerformance()"><option value="month">شهري</option><option value="quarter">ربع سنوي</option><option value="season">سنوي (يتوزع على 12 شهر)</option></select></div>
-<div><label>السنة</label><select id="dashYear" onchange="renderDashboardPerformance()"></select></div>
-<div id="dashMonthBox"><label>الشهر</label><select id="dashMonth" onchange="renderDashboardPerformance()"></select></div>
-<div id="dashQuarterBox" class="hidden"><label>الربع</label><select id="dashQuarter" onchange="renderDashboardPerformance()"><option value="1">Q1 (يناير - مارس)</option><option value="2">Q2 (أبريل - يونيو)</option><option value="3">Q3 (يوليو - سبتمبر)</option><option value="4">Q4 (أكتوبر - ديسمبر)</option></select></div>
-<div><label>نوع العميل</label><select id="dashCustomerType" onchange="renderDashboardPerformance()"><option value="">كل العملاء</option><option value="pharmacy">صيدليات</option><option value="distributor">شركات توزيع</option></select></div>
-</div><p class="muted">العجز أو الفائض الشهري ينتقل داخل الربع الحالي فقط. البونص لا يدخل في تحقيق التارجت. الربع والسنة يُحسبان بصورة مستقلة.</p></div>
-<div class="kpis">
-<div class="kpi"><span>إجمالي التارجت المطلوب</span><strong id="sumTarget">0</strong></div>
-<div class="kpi"><span>المبيعات الأساسية</span><strong id="sumActual">0</strong></div>
-<div class="kpi"><span>نسبة تحقيق التارجت</span><strong id="sumPercent">0%</strong><div class="progress"><div id="sumProgress" style="width:0%"></div></div></div>
-<div class="kpi"><span>المتبقي لتحقيق التارجت</span><strong id="sumRemaining">0</strong></div>
-</div>
-<div class="card"><h3>إجمالي الكميات المسلّمة (شامل بونص الصيدلية)</h3><strong id="deliveredQuantity" style="font-size:26px;color:#d92735">0</strong><p class="muted">الكمية الأساسية + بونص الصيدلية، بينما تحقيق التارجت يعتمد على الكمية الأساسية فقط.</p></div>
-<h3 class="section-title">أداء كل منتج</h3><div class="card"><div class="tablewrap"><table><thead><tr><th>المنتج</th><th>التارجت الأصلي</th><th>الترحيل</th><th>المطلوب الفعلي</th><th>المبيعات الأساسية</th><th>التحقيق</th><th>المتبقي</th></tr></thead><tbody id="performanceBody"></tbody></table></div><p id="performanceNote" class="muted"></p></div>
-<h3 class="section-title">ملخص التارجت السنوي لكل صنف</h3><div class="card"><p class="muted">الجدول ده بيعرض التارجت السنوي اللي إنت دخلته لكل صنف، والمبيعات الأساسية المسجلة خلال السنة، حتى لو اخترت عرض شهري أو ربع سنوي فوق.</p><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>التارجت السنوي</th><th>المحقق خلال السنة</th><th>المتبقي</th><th>نسبة التحقيق</th></tr></thead><tbody id="annualPerformanceBody"></tbody></table></div></div>
-<div class="stats"><div class="stat">عدد العملاء<b id="customerCount">0</b></div><div class="stat">عدد المنتجات<b id="productCount">0</b></div><div class="stat">عدد الزيارات<b id="visitCount">0</b></div><div class="stat">عدد بنود الفواتير<b id="salesCount">0</b></div></div>
-<button class="action" onclick="refreshAll()">تحديث البيانات</button>
-</section>
-<section id="managerPage" class="hidden">
-<div class="card" id="genericEditor"><h3 id="formTitle">إضافة جديد</h3><form id="dataForm"><div id="fields"></div><button class="action" type="submit">حفظ البيانات</button><button class="action secondary hidden" type="button" id="cancelEdit" onclick="resetForm()">إلغاء التعديل</button></form></div>
-<div class="card hidden" id="invoiceEditor">
-<h3>تسجيل فاتورة جديدة</h3>
-<div class="filters">
-<div><label>ابحث باسم الصيدلية / العميل</label><input id="invoiceCustomerSearch" type="search" placeholder="اكتب اسم الصيدلية للبحث..." autocomplete="off"><select id="invoiceCustomer"><option value="">اختر الصيدلية من النتائج</option></select></div>
-<div><label>تاريخ الفاتورة</label><input id="invoiceDate" type="date"></div>
-<div><label>رقم الفاتورة (اختياري)</label><input id="invoiceNumber" type="text" placeholder="مثال: INV-001"></div>
-</div>
-<p class="muted">أضف كل منتج في سطر مستقل. الكمية الأساسية تدخل في التارجت، وبونص الصيدلية يضاف إلى الكمية المستلمة فقط.</p>
-<div id="invoiceLines"></div>
-<button class="action light" type="button" onclick="addInvoiceLine()">+ إضافة منتج</button>
-<div class="invoice-total" id="invoiceTotal">إجمالي الأساسي: 0 | بونص الصيدلية: 0 | إجمالي المستلم: 0</div>
-<button class="action" type="button" id="saveInvoiceButton" onclick="saveInvoice()">حفظ الفاتورة</button>
-</div>
-<div class="card" id="genericList"><h3 id="listTitle">البيانات المسجلة</h3><div class="tablewrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div></div>
-<div class="card hidden" id="targetEditor">
-<h3>إعداد التارجت</h3><div class="filters">
-<div><label>نوع الفترة</label><select id="targetType" onchange="updateTargetVisibility();renderTargetPage()"><option value="month">شهري</option><option value="quarter">ربع سنوي</option><option value="season">سنوي (يتوزع على 12 شهر)</option></select></div>
-<div><label>السنة</label><select id="targetYear" onchange="renderTargetPage()"></select></div>
-<div id="targetMonthBox"><label>الشهر</label><select id="targetMonth" onchange="renderTargetPage()"></select></div>
-<div id="targetQuarterBox" class="hidden"><label>الربع</label><select id="targetQuarter" onchange="renderTargetPage()"><option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option></select></div>
-<div><label>نوع العميل</label><select id="targetCustomerType" onchange="renderTargetPage()"><option value="pharmacy">صيدليات</option><option value="distributor">شركات توزيع</option></select></div>
-</div>
-<p class="muted">اختَر السنة التي تريد إعدادها، ثم اختَر "سنوي" وأدخل التارجت الذي تحدده بنفسك لكل صنف. يمكنك الرجوع لأي سنة وتعديل تارجتها لاحقاً دون تغيير تارجت السنوات الأخرى؛ البرنامج يحسب منه تلقائياً نصيب كل شهر وكل ربع. كل صنف مستقل، ولا توجد أرقام مفروضة. عند وجود تارجت سنوي، يكون هو المرجع للحسابات الشهرية والربع سنوية ويتجاهل أي أهداف شهرية أو ربع سنوية قديمة لنفس الصنف ونفس السنة ونوع العميل. الفائض أو العجز ينتقل بين شهور الربع نفسه فقط، ولا ينتقل بين الأرباع.</p>
-<div id="targetProducts" class="target-grid"></div><button class="action" onclick="saveTargets()">حفظ التارجت</button>
-</div>
-</section>
-</main>
-</div>
-<script>
-"use strict";
-const SUPABASE_URL="https://lxmgjnwglpwlhywdiyzd.supabase.co";
-const SUPABASE_KEY="sb_publishable_CoH3arbyR6zfMcWYY1bJGw_ZZtfjNPh";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const months=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-const $=id=>document.getElementById(id);
-let currentUser=null,currentProfile=null,currentTable=null,editId=null,invoiceLineCount=0;
-let cache={areas:[],customers:[],products:[],sales:[],visits:[],targets:[]};
-const configs={
-areas:{title:"المناطق",fields:[{key:"name",label:"اسم المنطقة",type:"text",required:true}],columns:["name"],labels:["اسم المنطقة"]},
-customers:{title:"الصيدليات والعملاء",fields:[{key:"name",label:"اسم الصيدلية أو الشركة",type:"text",required:true},{key:"customer_type",label:"نوع العميل",type:"select",options:[["pharmacy","صيدلية"],["distributor","شركة توزيع"]],required:true},{key:"area_id",label:"المنطقة",type:"select",source:"areas"},{key:"phone",label:"رقم الهاتف",type:"text"},{key:"address",label:"العنوان",type:"text"},{key:"notes",label:"ملاحظات",type:"textarea"}],columns:["name","customer_type","area_id","phone"],labels:["اسم العميل","النوع","المنطقة","الهاتف"]},
-products:{title:"المنتجات",fields:[{key:"name",label:"اسم المنتج",type:"text",required:true},{key:"concentration",label:"التركيز",type:"text"},{key:"unit",label:"الوحدة (علبة / قطعة)",type:"text"},{key:"active",label:"المنتج نشط؟",type:"checkbox"}],columns:["name","concentration","unit","active"],labels:["اسم المنتج","التركيز","الوحدة","نشط"]},
-sales:{title:"الفواتير والمبيعات",columns:["invoice_number","customer_id","product_id","quantity","bonus_quantity","sale_date"],labels:["رقم الفاتورة","العميل","المنتج","الأساسي","البونص","التاريخ"]},
-visits:{title:"الزيارات",fields:[{key:"customer_id",label:"العميل",type:"select",source:"customers",required:true},{key:"visit_date",label:"تاريخ الزيارة",type:"date",required:true},{key:"result",label:"نتيجة الزيارة",type:"text"},{key:"next_visit_date",label:"موعد الزيارة القادمة",type:"date"},{key:"notes",label:"ملاحظات",type:"textarea"}],columns:["customer_id","visit_date","result","next_visit_date"],labels:["العميل","تاريخ الزيارة","النتيجة","الزيارة القادمة"]}
-};
-function fmt(n){return Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});}
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function notify(msg,bad=false){const box=currentUser&& !$("app").classList.contains("hidden")?$("message"):$("loginMessage");box.textContent=msg;box.style.display="block";box.style.background=bad?"#fee2e2":"#dcfce7";box.style.color=bad?"#991b1b":"#166534";window.scrollTo(0,0);}
-function clearLoginMessage(){$("loginMessage").textContent="";$("loginMessage").style.display="none";}
-function productLabel(p){return p?(p.name||"")+(p.concentration?" - "+p.concentration:""):"-";}
-function fillYears(select){const y=new Date().getFullYear();select.innerHTML="";for(let n=2000;n<=2100;n++)select.add(new Option(String(n),String(n)));select.value=String(y);}
-function refreshYearOptions(){
- const current=new Date().getFullYear(),years=new Set();
- for(let n=2000;n<=2100;n++)years.add(n);
- for(const t of cache.targets){const y=Number(t.period_year||String(t.target_month||"").slice(0,4));if(Number.isInteger(y)&&y>1900)years.add(y);}
- for(const sale of cache.sales){const y=Number(String(sale.sale_date||"").slice(0,4));if(Number.isInteger(y)&&y>1900)years.add(y);}
- for(const id of ["dashYear","targetYear"]){const el=$(id),selected=Number(el.value)||current;el.innerHTML=[...years].sort((a,b)=>a-b).map(y=>`<option value="${y}">${y}</option>`).join("");el.value=String(years.has(selected)?selected:current);}
-}
-function fillMonths(select){select.innerHTML=months.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("");select.value=String(new Date().getMonth()+1);}
-function initFilters(){fillYears($("dashYear"));fillYears($("targetYear"));fillMonths($("dashMonth"));fillMonths($("targetMonth"));const q=String(Math.floor(new Date().getMonth()/3)+1);$("dashQuarter").value=q;$("targetQuarter").value=q;updateDashVisibility();updateTargetVisibility();}
-async function loginUser(){
- clearLoginMessage();const email=$("email").value.trim(),password=$("password").value;
- if(!email||!password){notify("اكتب البريد الإلكتروني وكلمة المرور أولاً.",true);return;}
- if(!window.supabase||!db){notify("مكتبة الاتصال بـ Supabase لم تُحمّل. افحص اتصال الإنترنت ثم أعد فتح الصفحة.",true);return;}
- const b=$("loginButton");b.disabled=true;b.textContent="جارٍ تسجيل الدخول...";
- try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw new Error("رفض Supabase بيانات الدخول: "+error.message);if(!data||!data.user)throw new Error("لم يرجع Supabase بيانات المستخدم بعد تسجيل الدخول.");await startApp(data.user);}
- catch(e){currentUser=null;currentProfile=null;$("app").classList.add("hidden");$("login").classList.remove("hidden");notify("تعذر تسجيل الدخول: "+(e?.message||String(e)),true);}
- finally{b.disabled=false;b.textContent="تسجيل الدخول";}
-}
-async function startApp(user){
- const {data,error}=await db.from("profiles").select("id,full_name,role,active").eq("id",user.id).maybeSingle();
- if(error)throw new Error("تعذرت قراءة صلاحية الحساب: "+error.message);
- if(!data){await db.auth.signOut();throw new Error("لا يوجد سجل لهذا الحساب في جدول profiles.");}
- if(data.active!==true||data.role!=="manager"){await db.auth.signOut();throw new Error("الحساب غير مفعّل كمدير.");}
- currentUser=user;currentProfile=data;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("username").textContent="مرحباً "+(data.full_name||"المدير")+" | مدير النظام";initFilters();await refreshAll();
-}
-async function logoutUser(){const {error}=await db.auth.signOut();if(error){notify(error.message,true);return;}currentUser=null;currentProfile=null;$("app").classList.add("hidden");$("login").classList.remove("hidden");clearLoginMessage();}
-async function restoreSession(){try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await startApp(data.session.user);}catch(e){currentUser=null;currentProfile=null;$("app").classList.add("hidden");$("login").classList.remove("hidden");notify("تعذر استعادة الجلسة: "+(e?.message||String(e)),true);}}
-db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){currentUser=null;currentProfile=null;$("app").classList.add("hidden");$("login").classList.remove("hidden");}});
-async function refreshAll(){
- const names=["areas","customers","products","sales","visits","targets"],errors=[];
- for(const t of names){const {data,error}=await db.from(t).select("*");if(error)errors.push(t+": "+error.message);else cache[t]=data||[];}
- refreshYearOptions();updateCounts();renderDashboardPerformance();if(currentTable==="targets")renderTargetPage();else if(currentTable==="sales")renderSalesTable();else if(currentTable)renderTable();
- if(errors.length)notify("تعذر تحميل بعض البيانات:\n"+errors.join("\n"),true);else notify("تم تحديث البيانات.");
-}
-function updateCounts(){$("customerCount").textContent=cache.customers.length;$("productCount").textContent=cache.products.length;$("visitCount").textContent=cache.visits.length;$("salesCount").textContent=cache.sales.length;}
-function showPage(page,button){
- $("dashboard").classList.toggle("hidden",page!=="dashboard");$("managerPage").classList.toggle("hidden",page==="dashboard");document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));button.classList.add("active");currentTable=page==="dashboard"?null:page;editId=null;
- $("genericEditor").classList.toggle("hidden",page==="targets"||page==="sales");$("genericList").classList.toggle("hidden",page==="targets");$("invoiceEditor").classList.toggle("hidden",page!=="sales");$("targetEditor").classList.toggle("hidden",page!=="targets");
- if(page==="targets")renderTargetPage();else if(page==="sales"){prepareInvoiceForm();renderSalesTable();}else if(page!=="dashboard"){renderForm();renderTable();}else renderDashboardPerformance();
-}
-function updateDashVisibility(){const t=$("dashType").value;$("dashMonthBox").classList.toggle("hidden",t!=="month");$("dashQuarterBox").classList.toggle("hidden",t!=="quarter");}
-function updateTargetVisibility(){const t=$("targetType").value;$("targetMonthBox").classList.toggle("hidden",t!=="month");$("targetQuarterBox").classList.toggle("hidden",t!=="quarter");}
-function targetRow(pid,type,year,month,quarter,customerType){return cache.targets.find(r=>r.product_id===pid&&(r.customer_type||"")===customerType&&(r.period_type||"month")===type&&Number(r.period_year||String(r.target_month||"").slice(0,4))===Number(year)&&(type==="month"?String(r.target_month||"").slice(0,7)===`${year}-${String(month).padStart(2,"0")}`:type==="quarter"?Number(r.quarter_number)===Number(quarter):true));}
-function quarterTarget(pid,y,q,ct){const a=targetRow(pid,"season",y,null,null,ct);if(a)return Number(a.target_quantity||0)/4;const r=targetRow(pid,"quarter",y,null,q,ct);if(r)return Number(r.target_quantity||0);return null;}
-function annualTarget(pid,y,ct){const a=targetRow(pid,"season",y,null,null,ct);if(a)return Number(a.target_quantity||0);let total=0,found=false;for(let q=1;q<=4;q++){const r=targetRow(pid,"quarter",y,null,q,ct);if(r){total+=Number(r.target_quantity||0);found=true;}}if(found)return total;for(let m=1;m<=12;m++){const r=targetRow(pid,"month",y,m,null,ct);if(r)total+=Number(r.target_quantity||0);}return total;}
-function monthTarget(pid,y,m,ct){const a=targetRow(pid,"season",y,null,null,ct);if(a)return Number(a.target_quantity||0)/12;const r=targetRow(pid,"month",y,m,null,ct);if(r)return Number(r.target_quantity||0);const q=Math.floor((m-1)/3)+1,qt=quarterTarget(pid,y,q,ct);if(qt!==null)return qt/3;return 0;}
-function saleRows(pid,start,end,ct){return cache.sales.filter(s=>s.product_id===pid&&String(s.sale_date)>=start&&String(s.sale_date)<=end&&(!ct||(cache.customers.find(c=>c.id===s.customer_id)||{}).customer_type===ct));}
-function actualInRange(pid,start,end,ct){return saleRows(pid,start,end,ct).reduce((n,s)=>n+Number(s.quantity||0),0);}
-function monthlyCarry(pid,y,m,ct){const first=Math.floor((m-1)/3)*3+1;let balance=0;for(let x=first;x<m;x++){const last=new Date(y,x,0).getDate(),start=`${y}-${String(x).padStart(2,"0")}-01`,end=`${y}-${String(x).padStart(2,"0")}-${String(last).padStart(2,"0")}`;balance+=monthTarget(pid,y,x,ct)-actualInRange(pid,start,end,ct);}return balance;}
-function renderDashboardPerformance(){
- if(!currentUser)return;const type=$("dashType").value,y=Number($("dashYear").value),m=Number($("dashMonth").value),q=Number($("dashQuarter").value),ct=$("dashCustomerType").value;let totalT=0,totalA=0,totalD=0,rows=[];
- for(const p of cache.products.filter(x=>x.active!==false)){let base=0,carry=0,required=0,start="",end="";
-  if(type==="month"){base=monthTarget(p.id,y,m,ct);carry=monthlyCarry(p.id,y,m,ct);required=Math.max(0,base+carry);start=`${y}-${String(m).padStart(2,"0")}-01`;end=`${y}-${String(m).padStart(2,"0")}-${new Date(y,m,0).getDate()}`;}
-  else if(type==="quarter"){base=quarterTarget(p.id,y,q,ct)||0;required=base;const fm=(q-1)*3+1,lm=fm+2;start=`${y}-${String(fm).padStart(2,"0")}-01`;end=`${y}-${String(lm).padStart(2,"0")}-${new Date(y,lm,0).getDate()}`;}
-  else{base=annualTarget(p.id,y,ct);required=base;start=`${y}-01-01`;end=`${y}-12-31`;}
-  const rowsIn=saleRows(p.id,start,end,ct),actual=rowsIn.reduce((n,s)=>n+Number(s.quantity||0),0),delivered=rowsIn.reduce((n,s)=>n+Number(s.quantity||0)+Number(s.bonus_quantity||0),0),remaining=Math.max(0,required-actual),percent=required>0?actual/required*100:0;totalT+=required;totalA+=actual;totalD+=delivered;rows.push({p,base,carry,required,actual,remaining,percent});
- }
- const percent=totalT>0?totalA/totalT*100:0;$("sumTarget").textContent=fmt(totalT);$("sumActual").textContent=fmt(totalA);$("sumPercent").textContent=percent.toFixed(1)+"%";$("sumRemaining").textContent=fmt(Math.max(0,totalT-totalA));$("sumProgress").style.width=Math.min(100,percent)+"%";$("deliveredQuantity").textContent=fmt(totalD);
- $("performanceBody").innerHTML=rows.map(r=>`<tr><td>${esc(productLabel(r.p))}</td><td>${fmt(r.base)}</td><td class="${r.carry>0?"negative":r.carry<0?"positive":""}">${r.carry>0?"+":""}${fmt(r.carry)}</td><td>${fmt(r.required)}</td><td>${fmt(r.actual)}</td><td>${r.percent.toFixed(1)}%</td><td>${fmt(r.remaining)}</td></tr>`).join("")||'<tr><td colspan="7">لا توجد منتجات نشطة.</td></tr>';
- $("performanceNote").textContent=type==="month"?"التارجت الشهري هو الأساس، والترحيل داخل الربع الحالي فقط.":type==="quarter"?"الأداء الربع سنوي مستقل ولا يوجد ترحيل بين الأرباع.":"الأداء السنوي مستقل، ولا ينتقل العجز أو الفائض للسنة التالية.";
- const annualStart=`${y}-01-01`,annualEnd=`${y}-12-31`;
- const annualRows=cache.products.filter(x=>x.active!==false).map(p=>{const target=annualTarget(p.id,y,ct),actual=actualInRange(p.id,annualStart,annualEnd,ct),remaining=Math.max(0,target-actual),rate=target>0?actual/target*100:0;return {p,target,actual,remaining,rate};});
- $("annualPerformanceBody").innerHTML=annualRows.map(r=>`<tr><td>${esc(productLabel(r.p))}</td><td>${fmt(r.target)}</td><td>${fmt(r.actual)}</td><td>${fmt(r.remaining)}</td><td>${r.rate.toFixed(1)}%</td></tr>`).join("")||'<tr><td colspan="5">لا توجد منتجات نشطة.</td></tr>';
-}
-function renderForm(){
- const c=configs[currentTable];if(!c?.fields)return;$("formTitle").textContent=(editId?"تعديل ":"إضافة ")+c.title;$("listTitle").textContent="قائمة "+c.title;
- $("fields").innerHTML=c.fields.map(f=>{let value=f.type==="date"?new Date().toISOString().slice(0,10):"";
-  if(f.type==="select"){let opts=f.options?f.options.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(""):(cache[f.source]||[]).filter(x=>f.source!=="products"||x.active!==false).map(x=>`<option value="${esc(x.id)}">${esc(f.source==="products"?productLabel(x):(x.name||""))}</option>`).join("");return `<label>${esc(f.label)}</label><select id="f_${f.key}" ${f.required?"required":""}><option value="">اختر</option>${opts}</select>`;}
-  if(f.type==="checkbox")return `<label class="inline-check"><input id="f_${f.key}" type="checkbox" checked> ${esc(f.label)}</label>`;
-  if(f.type==="textarea")return `<label>${esc(f.label)}</label><textarea id="f_${f.key}"></textarea>`;
-  return `<label>${esc(f.label)}</label><input id="f_${f.key}" type="${f.type}" ${f.required?"required":""} ${f.min!==undefined?`min="${f.min}"`:""} ${f.type==="date"?`value="${value}"`:""}>`;
- }).join("");
-}
-function relatedName(table,id){if(table==="areas")return (cache.areas.find(x=>x.id===id)||{}).name||"-";if(table==="customers")return (cache.customers.find(x=>x.id===id)||{}).name||"-";if(table==="products")return productLabel(cache.products.find(x=>x.id===id));return "-";}
-function displayValue(table,key,v,row){if(key==="area_id")return relatedName("areas",v);if(key==="customer_id")return relatedName("customers",v);if(key==="product_id")return relatedName("products",v);if(key==="customer_type")return v==="pharmacy"?"صيدلية":v==="distributor"?"شركة توزيع":v||"-";if(key==="active")return v===false?"لا":"نعم";return v??"-";}
-function renderTable(){
- const c=configs[currentTable];if(!c?.columns)return;$("tableHead").innerHTML="<tr>"+c.labels.map(x=>`<th>${esc(x)}</th>`).join("")+"<th>إجراءات</th></tr>";let rows=[...(cache[currentTable]||[])];if(currentTable==="products")rows.sort((a,b)=>(a.name||"").localeCompare(b.name||""));
- $("tableBody").innerHTML=rows.map(r=>`<tr>${c.columns.map(k=>`<td>${esc(displayValue(currentTable,k,r[k],r))}</td>`).join("")}<td><button class="action smallbtn light" onclick="editRecord('${r.id}')">تعديل</button><button class="action smallbtn danger" onclick="deleteRecord('${r.id}')">حذف</button></td></tr>`).join("")||`<tr><td colspan="${c.columns.length+1}">لا توجد بيانات مسجلة.</td></tr>`;
-}
-function renderSalesTable(){
- const rows=[...cache.sales].sort((a,b)=>String(b.sale_date).localeCompare(String(a.sale_date)));$("listTitle").textContent="بنود الفواتير المسجلة";
- $("tableHead").innerHTML="<tr><th>رقم الفاتورة</th><th>العميل</th><th>المنتج</th><th>الأساسي</th><th>بونص الصيدلية</th><th>الإجمالي</th><th>التاريخ</th><th>إجراء</th></tr>";
- $("tableBody").innerHTML=rows.map(r=>`<tr><td>${esc(r.invoice_number||"قديم")}</td><td>${esc(relatedName("customers",r.customer_id))}</td><td>${esc(relatedName("products",r.product_id))}</td><td>${fmt(r.quantity)}</td><td>${fmt(r.bonus_quantity)}</td><td>${fmt(Number(r.quantity||0)+Number(r.bonus_quantity||0))}</td><td>${esc(r.sale_date)}</td><td><button class="action smallbtn danger" onclick="deleteSaleLine('${r.id}')">حذف البند</button></td></tr>`).join("")||'<tr><td colspan="8">لا توجد فواتير مسجلة.</td></tr>';
-}
-async function deleteSaleLine(id){if(!confirm("حذف بند المنتج ده من الفاتورة؟"))return;const {error}=await db.from("sales").delete().eq("id",id);if(error){notify("تعذر الحذف: "+error.message,true);return;}notify("تم حذف البند.");await refreshAll();}
-function filterInvoiceCustomers(){
- const query=( $("invoiceCustomerSearch").value || "").trim().toLocaleLowerCase();
- const selected=$("invoiceCustomer").value;
- const customers=[...cache.customers].sort((a,b)=>(a.name||"").localeCompare(b.name||""));
- const filtered=customers.filter(c=>(c.name||"").toLocaleLowerCase().includes(query));
- $("invoiceCustomer").innerHTML='<option value="">'+(filtered.length?"اختر الصيدلية من النتائج":"لا توجد نتائج مطابقة")+'</option>'+filtered.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.customer_type==="distributor"?" (شركة توزيع)":""}</option>`).join("");
- if(selected && filtered.some(c=>c.id===selected))$("invoiceCustomer").value=selected;
-}
-function prepareInvoiceForm(){
- $("invoiceCustomerSearch").value="";filterInvoiceCustomers();
- $("invoiceDate").value=new Date().toISOString().slice(0,10);$("invoiceNumber").value="";$("invoiceLines").innerHTML="";invoiceLineCount=0;addInvoiceLine();updateInvoiceTotal();
-}
-function addInvoiceLine(){
- const id=++invoiceLineCount,products=cache.products.filter(p=>p.active!==false);const div=document.createElement("div");div.className="invoice-line";div.id="invoiceLine_"+id;
- div.innerHTML=`<div class="invoice-line-grid"><div class="product-field"><label>المنتج</label><select class="inv-product"><option value="">اختر المنتج</option>${products.map(p=>`<option value="${esc(p.id)}">${esc(productLabel(p))}</option>`).join("")}</select></div><div><label>الكمية الأساسية</label><input class="inv-quantity" type="number" min="0" step="any" value="0"></div><div><label>بونص الصيدلية</label><input class="inv-bonus" type="number" min="0" step="1" value="0"></div><button type="button" class="action danger smallbtn" onclick="removeInvoiceLine(${id})">حذف</button></div>`;
- div.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",updateInvoiceTotal));$("invoiceLines").appendChild(div);updateInvoiceTotal();
-}
-function removeInvoiceLine(id){const el=$("invoiceLine_"+id);if(el)el.remove();updateInvoiceTotal();}
-function getInvoiceLines(){return [...$("invoiceLines").querySelectorAll(".invoice-line")].map(el=>({product_id:el.querySelector(".inv-product").value,quantity:Number(el.querySelector(".inv-quantity").value||0),bonus_quantity:Number(el.querySelector(".inv-bonus").value||0)}));}
-function updateInvoiceTotal(){const lines=getInvoiceLines();const base=lines.reduce((n,x)=>n+x.quantity,0),bonus=lines.reduce((n,x)=>n+x.bonus_quantity,0);$("invoiceTotal").textContent=`إجمالي الأساسي: ${fmt(base)} | بونص الصيدلية: ${fmt(bonus)} | إجمالي المستلم: ${fmt(base+bonus)}`;}
-async function saveInvoice(){
- const customer_id=$("invoiceCustomer").value,sale_date=$("invoiceDate").value,invoice_number=$("invoiceNumber").value.trim()||("INV-"+Date.now()),lines=getInvoiceLines();
- if(!customer_id){notify("اختار الصيدلية أو العميل أولاً.",true);return;}if(!sale_date){notify("حدد تاريخ الفاتورة.",true);return;}
- if(!lines.length||lines.some(x=>!x.product_id||x.quantity<0||x.bonus_quantity<0||(!x.quantity&&!x.bonus_quantity))){notify("راجع المنتجات والكميات. كل سطر لازم يحتوي منتجاً وكمية أساسية أو بونص على الأقل.",true);return;}
- if(new Set(lines.map(x=>x.product_id)).size!==lines.length){notify("المنتج مكرر في الفاتورة. اجمع كمياته في سطر واحد.",true);return;}
- const payload=lines.map(x=>({customer_id,product_id:x.product_id,quantity:x.quantity,bonus_quantity:x.bonus_quantity,sale_date,invoice_number,notes:null,created_by:currentUser?.id||null}));
- const b=$("saveInvoiceButton");b.disabled=true;b.textContent="جارٍ حفظ الفاتورة...";
- try{const {error}=await db.from("sales").insert(payload);if(error)throw error;notify("تم حفظ الفاتورة بنجاح بعدد "+payload.length+" بند.");prepareInvoiceForm();await refreshAll();}
- catch(e){notify("تعذر حفظ الفاتورة: "+(e?.message||String(e)),true);}finally{b.disabled=false;b.textContent="حفظ الفاتورة";}
-}
-function resetForm(){editId=null;$("dataForm").reset();renderForm();$("cancelEdit").classList.add("hidden");}
-function editRecord(id){const row=cache[currentTable].find(x=>x.id===id);if(!row)return;editId=id;renderForm();configs[currentTable].fields.forEach(f=>{const input=$("f_"+f.key);if(!input)return;if(f.type==="checkbox")input.checked=row[f.key]!==false;else input.value=row[f.key]??"";});$("cancelEdit").classList.remove("hidden");window.scrollTo(0,0);}
-async function deleteRecord(id){if(!confirm("هل أنت متأكد من حذف هذا السجل؟"))return;const {error}=await db.from(currentTable).delete().eq("id",id);if(error){notify("تعذر الحذف: "+error.message,true);return;}notify("تم الحذف.");await refreshAll();}
-$("dataForm").addEventListener("submit",async ev=>{
- ev.preventDefault();if(!currentTable||currentTable==="targets"||currentTable==="sales")return;const fields=configs[currentTable].fields,payload={};
- for(const f of fields){const input=$("f_"+f.key);if(f.type==="checkbox")payload[f.key]=input.checked;else if(f.type==="number")payload[f.key]=input.value===""?0:Number(input.value);else payload[f.key]=input.value===""?null:input.value;}
- if(currentTable==="products"&&payload.active===undefined)payload.active=true;
- let query=editId?db.from(currentTable).update(payload).eq("id",editId):db.from(currentTable).insert(payload);const {error}=await query;if(error){notify("تعذر حفظ البيانات: "+error.message,true);return;}notify(editId?"تم تعديل البيانات بنجاح.":"تمت إضافة البيانات بنجاح.");resetForm();await refreshAll();
-});
-function renderTargetPage(){
- if(!currentUser)return;updateTargetVisibility();const type=$("targetType").value,y=Number($("targetYear").value),m=Number($("targetMonth").value),q=Number($("targetQuarter").value),ct=$("targetCustomerType").value;const products=cache.products.filter(p=>p.active!==false);
- $("targetProducts").innerHTML=products.map(p=>{const r=targetRow(p.id,type,y,m,q,ct),val=r?Number(r.target_quantity||0):"";return `<div class="target-item"><strong>${esc(productLabel(p))}</strong><label>${type==="season"?"التارجت السنوي":"التارجت"}</label><input type="number" min="0" step="any" id="target_${p.id}" value="${val}" placeholder="${type==="season"?"اكتب التارجت السنوي":"اكتب الكمية"}" ${type==="season"?'oninput="updateAnnualPreview()"':""}>${type==="season"?`<div class="muted annual-preview" id="preview_${p.id}">التوزيع الشهري: — | التوزيع الربع سنوي: —</div>`:""}</div>`;}).join("")||"<p>أضف منتجات أولاً من صفحة المنتجات.</p>";
- if(type==="season")updateAnnualPreview();
-}
-function updateAnnualPreview(){
- if($("targetType").value!=="season")return;
- for(const p of cache.products.filter(x=>x.active!==false)){
-  const input=$("target_"+p.id),preview=$("preview_"+p.id);if(!input||!preview)continue;
-  const annual=Number(input.value||0);
-  preview.textContent=`التوزيع الشهري: ${fmt(annual/12)} | التوزيع الربع سنوي: ${fmt(annual/4)} | السنوي: ${fmt(annual)}`;
- }
-}
-async function saveTargets(){
- const type=$("targetType").value,y=Number($("targetYear").value),m=Number($("targetMonth").value),q=Number($("targetQuarter").value),ct=$("targetCustomerType").value;
- for(const p of cache.products.filter(x=>x.active!==false)){const input=$("target_"+p.id);if(!input||input.value.trim()==="")continue;const quantity=Number(input.value);if(!Number.isFinite(quantity)||quantity<0){notify("راجع قيمة التارجت للمنتج "+productLabel(p),true);return;}
-  const existing=targetRow(p.id,type,y,m,q,ct),payload={product_id:p.id,customer_type:ct,target_quantity:quantity,period_type:type,period_year:y,target_month:type==="month"?`${y}-${String(m).padStart(2,"0")}-01`:null,quarter_number:type==="quarter"?q:null,season_name:type==="season"?"12-month":null};
-  let result=existing?await db.from("targets").update(payload).eq("id",existing.id):await db.from("targets").insert(payload);if(result.error){notify("تعذر حفظ التارجت: "+result.error.message,true);return;}
- }
- notify(type==="season"?"تم حفظ التارجت السنوي لكل صنف. ستُستخدم قيمته تلقائياً لحساب الشهور والأرباع.":"تم حفظ التارجت.");await refreshAll();renderTargetPage();
-}
-$("invoiceCustomerSearch").addEventListener("input",filterInvoiceCustomers);
-restoreSession();
-</script>
-</body>
-</html>
+-- Run this once in Supabase SQL Editor before uploading the new HTML file.
+create table if not exists public.target_allocations (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete cascade,
+  target_year integer not null check (target_year between 2000 and 2100),
+  target_month integer not null check (target_month between 1 and 12),
+  pharmacy_percent numeric(5,2) not null default 70 check (pharmacy_percent between 0 and 100),
+  distributor_percent numeric(5,2) not null default 30 check (distributor_percent between 0 and 100),
+  created_at timestamptz not null default now(),
+  constraint target_allocations_percent_sum check (pharmacy_percent + distributor_percent = 100),
+  constraint target_allocations_product_year_month_unique unique (product_id, target_year, target_month)
+);
+
+alter table public.target_allocations enable row level security;
+
+grant select, insert, update, delete on public.target_allocations to authenticated;
+
+drop policy if exists "Authenticated users can read target allocations" on public.target_allocations;
+create policy "Authenticated users can read target allocations"
+  on public.target_allocations for select to authenticated using (true);
+
+drop policy if exists "Authenticated users can insert target allocations" on public.target_allocations;
+create policy "Authenticated users can insert target allocations"
+  on public.target_allocations for insert to authenticated with check (true);
+
+drop policy if exists "Authenticated users can update target allocations" on public.target_allocations;
+create policy "Authenticated users can update target allocations"
+  on public.target_allocations for update to authenticated using (true) with check (true);
+
+drop policy if exists "Authenticated users can delete target allocations" on public.target_allocations;
+create policy "Authenticated users can delete target allocations"
+  on public.target_allocations for delete to authenticated using (true);
