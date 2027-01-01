@@ -35,7 +35,7 @@
 <section id="dashboard">
 <h3>لوحة الأداء</h3>
 <div class="card"><div class="filters">
-<div><label>نوع الفترة</label><select id="dashType" onchange="updateDashVisibility();renderDashboardPerformance()"><option value="month">شهري</option><option value="quarter">ربع سنوي</option><option value="season">سنوي (12 شهر)</option></select></div>
+<div><label>نوع الفترة</label><select id="dashType" onchange="updateDashVisibility();renderDashboardPerformance()"><option value="month">شهري</option><option value="quarter">ربع سنوي</option><option value="season">سنوي (يتوزع على 12 شهر)</option></select></div>
 <div><label>السنة</label><select id="dashYear" onchange="renderDashboardPerformance()"></select></div>
 <div id="dashMonthBox"><label>الشهر</label><select id="dashMonth" onchange="renderDashboardPerformance()"></select></div>
 <div id="dashQuarterBox" class="hidden"><label>الربع</label><select id="dashQuarter" onchange="renderDashboardPerformance()"><option value="1">Q1 (يناير - مارس)</option><option value="2">Q2 (أبريل - يونيو)</option><option value="3">Q3 (يوليو - سبتمبر)</option><option value="4">Q4 (أكتوبر - ديسمبر)</option></select></div>
@@ -70,13 +70,13 @@
 <div class="card" id="genericList"><h3 id="listTitle">البيانات المسجلة</h3><div class="tablewrap"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div></div>
 <div class="card hidden" id="targetEditor">
 <h3>إعداد التارجت</h3><div class="filters">
-<div><label>نوع الفترة</label><select id="targetType" onchange="updateTargetVisibility();renderTargetPage()"><option value="month">شهري</option><option value="quarter">ربع سنوي</option><option value="season">سنوي (12 شهر)</option></select></div>
+<div><label>نوع الفترة</label><select id="targetType" onchange="updateTargetVisibility();renderTargetPage()"><option value="month">شهري</option><option value="quarter">ربع سنوي</option><option value="season">سنوي (يتوزع على 12 شهر)</option></select></div>
 <div><label>السنة</label><select id="targetYear" onchange="renderTargetPage()"></select></div>
 <div id="targetMonthBox"><label>الشهر</label><select id="targetMonth" onchange="renderTargetPage()"></select></div>
 <div id="targetQuarterBox" class="hidden"><label>الربع</label><select id="targetQuarter" onchange="renderTargetPage()"><option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option></select></div>
 <div><label>نوع العميل</label><select id="targetCustomerType" onchange="renderTargetPage()"><option value="pharmacy">صيدليات</option><option value="distributor">شركات توزيع</option></select></div>
 </div>
-<p class="muted">أدخل التارجت لكل منتج. إذا لم تسجل تارجت شهرياً، سيقسم النظام تارجت الربع على 3. وإذا لم يوجد تارجت ربع سنوي، سيقسم التارجت السنوي على 4.</p>
+<p class="muted">اختَر "سنوي" وأدخل رقم السنة لكل منتج مرة واحدة؛ البرنامج يقسمه تلقائياً على 12 شهر وعلى 4 أرباع. الزيادة أو العجز ينتقل بين شهور الربع نفسه فقط. لا تحتاج لإدخال كل شهر يدوياً.</p>
 <div id="targetProducts" class="target-grid"></div><button class="action" onclick="saveTargets()">حفظ التارجت</button>
 </div>
 </section>
@@ -220,7 +220,16 @@ $("dataForm").addEventListener("submit",async ev=>{
 });
 function renderTargetPage(){
  if(!currentUser)return;updateTargetVisibility();const type=$("targetType").value,y=Number($("targetYear").value),m=Number($("targetMonth").value),q=Number($("targetQuarter").value),ct=$("targetCustomerType").value;const products=cache.products.filter(p=>p.active!==false);
- $("targetProducts").innerHTML=products.map(p=>{const r=targetRow(p.id,type,y,m,q,ct),val=r?Number(r.target_quantity||0):"";return `<div class="target-item"><strong>${esc(productLabel(p))}</strong><label>التارجت</label><input type="number" min="0" step="any" id="target_${p.id}" value="${val}" placeholder="اكتب الكمية"></div>`;}).join("")||"<p>أضف منتجات أولاً من صفحة المنتجات.</p>";
+ $("targetProducts").innerHTML=products.map(p=>{const r=targetRow(p.id,type,y,m,q,ct),val=r?Number(r.target_quantity||0):"";return `<div class="target-item"><strong>${esc(productLabel(p))}</strong><label>${type==="season"?"التارجت السنوي":"التارجت"}</label><input type="number" min="0" step="any" id="target_${p.id}" value="${val}" placeholder="${type==="season"?"مثال: 9000":"اكتب الكمية"}" ${type==="season"?'oninput="updateAnnualPreview()"':""}>${type==="season"?`<div class="muted annual-preview" id="preview_${p.id}">التوزيع الشهري: — | التوزيع الربع سنوي: —</div>`:""}</div>`;}).join("")||"<p>أضف منتجات أولاً من صفحة المنتجات.</p>";
+ if(type==="season")updateAnnualPreview();
+}
+function updateAnnualPreview(){
+ if($("targetType").value!=="season")return;
+ for(const p of cache.products.filter(x=>x.active!==false)){
+  const input=$("target_"+p.id),preview=$("preview_"+p.id);if(!input||!preview)continue;
+  const annual=Number(input.value||0);
+  preview.textContent=`التوزيع الشهري: ${fmt(annual/12)} | التوزيع الربع سنوي: ${fmt(annual/4)}`;
+ }
 }
 async function saveTargets(){
  const type=$("targetType").value,y=Number($("targetYear").value),m=Number($("targetMonth").value),q=Number($("targetQuarter").value),ct=$("targetCustomerType").value;
