@@ -49,6 +49,7 @@
 </div>
 <div class="card"><h3>إجمالي الكميات المسلّمة (شامل بونص الصيدلية)</h3><strong id="deliveredQuantity" style="font-size:26px;color:#d92735">0</strong><p class="muted">الكمية الأساسية + بونص الصيدلية، بينما تحقيق التارجت يعتمد على الكمية الأساسية فقط.</p></div>
 <h3 class="section-title">أداء كل منتج</h3><div class="card"><div class="tablewrap"><table><thead><tr><th>المنتج</th><th>التارجت الأصلي</th><th>الترحيل</th><th>المطلوب الفعلي</th><th>المبيعات الأساسية</th><th>التحقيق</th><th>المتبقي</th></tr></thead><tbody id="performanceBody"></tbody></table></div><p id="performanceNote" class="muted"></p></div>
+<h3 class="section-title">ملخص التارجت السنوي لكل صنف</h3><div class="card"><p class="muted">الجدول ده بيعرض التارجت السنوي اللي إنت دخلته لكل صنف، والمبيعات الأساسية المسجلة خلال السنة، حتى لو اخترت عرض شهري أو ربع سنوي فوق.</p><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>التارجت السنوي</th><th>المحقق خلال السنة</th><th>المتبقي</th><th>نسبة التحقيق</th></tr></thead><tbody id="annualPerformanceBody"></tbody></table></div></div>
 <div class="stats"><div class="stat">عدد العملاء<b id="customerCount">0</b></div><div class="stat">عدد المنتجات<b id="productCount">0</b></div><div class="stat">عدد الزيارات<b id="visitCount">0</b></div><div class="stat">عدد بنود الفواتير<b id="salesCount">0</b></div></div>
 <button class="action" onclick="refreshAll()">تحديث البيانات</button>
 </section>
@@ -76,7 +77,7 @@
 <div id="targetQuarterBox" class="hidden"><label>الربع</label><select id="targetQuarter" onchange="renderTargetPage()"><option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option></select></div>
 <div><label>نوع العميل</label><select id="targetCustomerType" onchange="renderTargetPage()"><option value="pharmacy">صيدليات</option><option value="distributor">شركات توزيع</option></select></div>
 </div>
-<p class="muted">اختَر "سنوي" وأدخل التارجت الذي تحدده بنفسك لكل صنف؛ البرنامج يحسب منه تلقائياً نصيب كل شهر وكل ربع. كل صنف مستقل، ولا توجد أرقام مفروضة. عند وجود تارجت سنوي، يكون هو المرجع للحسابات الشهرية والربع سنوية ويتجاهل أي أهداف شهرية أو ربع سنوية قديمة لنفس الصنف ونفس السنة ونوع العميل. الفائض أو العجز ينتقل بين شهور الربع نفسه فقط، ولا ينتقل بين الأرباع.</p>
+<p class="muted">اختَر السنة التي تريد إعدادها، ثم اختَر "سنوي" وأدخل التارجت الذي تحدده بنفسك لكل صنف. يمكنك الرجوع لأي سنة وتعديل تارجتها لاحقاً دون تغيير تارجت السنوات الأخرى؛ البرنامج يحسب منه تلقائياً نصيب كل شهر وكل ربع. كل صنف مستقل، ولا توجد أرقام مفروضة. عند وجود تارجت سنوي، يكون هو المرجع للحسابات الشهرية والربع سنوية ويتجاهل أي أهداف شهرية أو ربع سنوية قديمة لنفس الصنف ونفس السنة ونوع العميل. الفائض أو العجز ينتقل بين شهور الربع نفسه فقط، ولا ينتقل بين الأرباع.</p>
 <div id="targetProducts" class="target-grid"></div><button class="action" onclick="saveTargets()">حفظ التارجت</button>
 </div>
 </section>
@@ -103,7 +104,14 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function notify(msg,bad=false){const box=currentUser&& !$("app").classList.contains("hidden")?$("message"):$("loginMessage");box.textContent=msg;box.style.display="block";box.style.background=bad?"#fee2e2":"#dcfce7";box.style.color=bad?"#991b1b":"#166534";window.scrollTo(0,0);}
 function clearLoginMessage(){$("loginMessage").textContent="";$("loginMessage").style.display="none";}
 function productLabel(p){return p?(p.name||"")+(p.concentration?" - "+p.concentration:""):"-";}
-function fillYears(select){const y=new Date().getFullYear();select.innerHTML="";for(let n=y-2;n<=y+5;n++)select.add(new Option(String(n),String(n)));select.value=String(y);}
+function fillYears(select){const y=new Date().getFullYear();select.innerHTML="";for(let n=2000;n<=2100;n++)select.add(new Option(String(n),String(n)));select.value=String(y);}
+function refreshYearOptions(){
+ const current=new Date().getFullYear(),years=new Set();
+ for(let n=2000;n<=2100;n++)years.add(n);
+ for(const t of cache.targets){const y=Number(t.period_year||String(t.target_month||"").slice(0,4));if(Number.isInteger(y)&&y>1900)years.add(y);}
+ for(const sale of cache.sales){const y=Number(String(sale.sale_date||"").slice(0,4));if(Number.isInteger(y)&&y>1900)years.add(y);}
+ for(const id of ["dashYear","targetYear"]){const el=$(id),selected=Number(el.value)||current;el.innerHTML=[...years].sort((a,b)=>a-b).map(y=>`<option value="${y}">${y}</option>`).join("");el.value=String(years.has(selected)?selected:current);}
+}
 function fillMonths(select){select.innerHTML=months.map((m,i)=>`<option value="${i+1}">${m}</option>`).join("");select.value=String(new Date().getMonth()+1);}
 function initFilters(){fillYears($("dashYear"));fillYears($("targetYear"));fillMonths($("dashMonth"));fillMonths($("targetMonth"));const q=String(Math.floor(new Date().getMonth()/3)+1);$("dashQuarter").value=q;$("targetQuarter").value=q;updateDashVisibility();updateTargetVisibility();}
 async function loginUser(){
@@ -128,7 +136,7 @@ db.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){currentUser=null;cu
 async function refreshAll(){
  const names=["areas","customers","products","sales","visits","targets"],errors=[];
  for(const t of names){const {data,error}=await db.from(t).select("*");if(error)errors.push(t+": "+error.message);else cache[t]=data||[];}
- updateCounts();renderDashboardPerformance();if(currentTable==="targets")renderTargetPage();else if(currentTable==="sales")renderSalesTable();else if(currentTable)renderTable();
+ refreshYearOptions();updateCounts();renderDashboardPerformance();if(currentTable==="targets")renderTargetPage();else if(currentTable==="sales")renderSalesTable();else if(currentTable)renderTable();
  if(errors.length)notify("تعذر تحميل بعض البيانات:\n"+errors.join("\n"),true);else notify("تم تحديث البيانات.");
 }
 function updateCounts(){$("customerCount").textContent=cache.customers.length;$("productCount").textContent=cache.products.length;$("visitCount").textContent=cache.visits.length;$("salesCount").textContent=cache.sales.length;}
@@ -157,6 +165,9 @@ function renderDashboardPerformance(){
  const percent=totalT>0?totalA/totalT*100:0;$("sumTarget").textContent=fmt(totalT);$("sumActual").textContent=fmt(totalA);$("sumPercent").textContent=percent.toFixed(1)+"%";$("sumRemaining").textContent=fmt(Math.max(0,totalT-totalA));$("sumProgress").style.width=Math.min(100,percent)+"%";$("deliveredQuantity").textContent=fmt(totalD);
  $("performanceBody").innerHTML=rows.map(r=>`<tr><td>${esc(productLabel(r.p))}</td><td>${fmt(r.base)}</td><td class="${r.carry>0?"negative":r.carry<0?"positive":""}">${r.carry>0?"+":""}${fmt(r.carry)}</td><td>${fmt(r.required)}</td><td>${fmt(r.actual)}</td><td>${r.percent.toFixed(1)}%</td><td>${fmt(r.remaining)}</td></tr>`).join("")||'<tr><td colspan="7">لا توجد منتجات نشطة.</td></tr>';
  $("performanceNote").textContent=type==="month"?"التارجت الشهري هو الأساس، والترحيل داخل الربع الحالي فقط.":type==="quarter"?"الأداء الربع سنوي مستقل ولا يوجد ترحيل بين الأرباع.":"الأداء السنوي مستقل، ولا ينتقل العجز أو الفائض للسنة التالية.";
+ const annualStart=`${y}-01-01`,annualEnd=`${y}-12-31`;
+ const annualRows=cache.products.filter(x=>x.active!==false).map(p=>{const target=annualTarget(p.id,y,ct),actual=actualInRange(p.id,annualStart,annualEnd,ct),remaining=Math.max(0,target-actual),rate=target>0?actual/target*100:0;return {p,target,actual,remaining,rate};});
+ $("annualPerformanceBody").innerHTML=annualRows.map(r=>`<tr><td>${esc(productLabel(r.p))}</td><td>${fmt(r.target)}</td><td>${fmt(r.actual)}</td><td>${fmt(r.remaining)}</td><td>${r.rate.toFixed(1)}%</td></tr>`).join("")||'<tr><td colspan="5">لا توجد منتجات نشطة.</td></tr>';
 }
 function renderForm(){
  const c=configs[currentTable];if(!c?.fields)return;$("formTitle").textContent=(editId?"تعديل ":"إضافة ")+c.title;$("listTitle").textContent="قائمة "+c.title;
