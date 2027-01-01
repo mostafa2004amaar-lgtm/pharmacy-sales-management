@@ -57,7 +57,7 @@
 <div class="card hidden" id="invoiceEditor">
 <h3>تسجيل فاتورة جديدة</h3>
 <div class="filters">
-<div><label>الصيدلية / العميل</label><select id="invoiceCustomer"></select></div>
+<div><label>ابحث باسم الصيدلية / العميل</label><input id="invoiceCustomerSearch" type="search" placeholder="اكتب اسم الصيدلية للبحث..." autocomplete="off"><select id="invoiceCustomer"><option value="">اختر الصيدلية من النتائج</option></select></div>
 <div><label>تاريخ الفاتورة</label><input id="invoiceDate" type="date"></div>
 <div><label>رقم الفاتورة (اختياري)</label><input id="invoiceNumber" type="text" placeholder="مثال: INV-001"></div>
 </div>
@@ -179,8 +179,16 @@ function renderSalesTable(){
  $("tableBody").innerHTML=rows.map(r=>`<tr><td>${esc(r.invoice_number||"قديم")}</td><td>${esc(relatedName("customers",r.customer_id))}</td><td>${esc(relatedName("products",r.product_id))}</td><td>${fmt(r.quantity)}</td><td>${fmt(r.bonus_quantity)}</td><td>${fmt(Number(r.quantity||0)+Number(r.bonus_quantity||0))}</td><td>${esc(r.sale_date)}</td><td><button class="action smallbtn danger" onclick="deleteSaleLine('${r.id}')">حذف البند</button></td></tr>`).join("")||'<tr><td colspan="8">لا توجد فواتير مسجلة.</td></tr>';
 }
 async function deleteSaleLine(id){if(!confirm("حذف بند المنتج ده من الفاتورة؟"))return;const {error}=await db.from("sales").delete().eq("id",id);if(error){notify("تعذر الحذف: "+error.message,true);return;}notify("تم حذف البند.");await refreshAll();}
+function filterInvoiceCustomers(){
+ const query=( $("invoiceCustomerSearch").value || "").trim().toLocaleLowerCase();
+ const selected=$("invoiceCustomer").value;
+ const customers=[...cache.customers].sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+ const filtered=customers.filter(c=>(c.name||"").toLocaleLowerCase().includes(query));
+ $("invoiceCustomer").innerHTML='<option value="">'+(filtered.length?"اختر الصيدلية من النتائج":"لا توجد نتائج مطابقة")+'</option>'+filtered.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.customer_type==="distributor"?" (شركة توزيع)":""}</option>`).join("");
+ if(selected && filtered.some(c=>c.id===selected))$("invoiceCustomer").value=selected;
+}
 function prepareInvoiceForm(){
- const customers=[...cache.customers].sort((a,b)=>(a.name||"").localeCompare(b.name||""));$("invoiceCustomer").innerHTML='<option value="">اختر الصيدلية / العميل</option>'+customers.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.customer_type==="distributor"?" (شركة توزيع)":""}</option>`).join("");
+ $("invoiceCustomerSearch").value="";filterInvoiceCustomers();
  $("invoiceDate").value=new Date().toISOString().slice(0,10);$("invoiceNumber").value="";$("invoiceLines").innerHTML="";invoiceLineCount=0;addInvoiceLine();updateInvoiceTotal();
 }
 function addInvoiceLine(){
@@ -222,6 +230,7 @@ async function saveTargets(){
  }
  notify("تم حفظ التارجت.");await refreshAll();renderTargetPage();
 }
+$("invoiceCustomerSearch").addEventListener("input",filterInvoiceCustomers);
 restoreSession();
 </script>
 </body>
